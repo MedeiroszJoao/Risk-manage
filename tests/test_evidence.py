@@ -114,3 +114,35 @@ def test_manifest_redacts_secret_values_from_command(tmp_path: Path):
     assert "do-not-record" not in serialized
     assert "also-secret" not in serialized
     assert "[REDACTED]" in serialized
+
+
+def test_verifier_rejects_undeclared_artifact_added_after_manifest_creation(tmp_path: Path):
+    root = _bundle(tmp_path)
+    manifest = build_run_manifest(
+        bundle_root=root,
+        experiment_id="case-extra-file",
+        command=["python", "run.py"],
+    )
+    manifest_path = write_run_manifest(manifest, root)
+    (root / "outputs" / "unlisted.csv").write_text("not in the manifest\n")
+
+    result = verify_evidence_bundle(manifest_path)
+
+    assert result["valid"] is False
+    assert any("undeclared artifact" in error.lower() for error in result["errors"])
+
+
+def test_manifest_classifies_market_data_as_an_input_artifact(tmp_path: Path):
+    root = _bundle(tmp_path)
+    (root / "market_data_input.csv").write_text("date,value\n2026-01-01,1\n")
+
+    manifest = build_run_manifest(
+        bundle_root=root,
+        experiment_id="case-market-input",
+        command=["python", "run.py"],
+    )
+
+    market_input = next(
+        item for item in manifest["artifacts"] if item["path"] == "market_data_input.csv"
+    )
+    assert market_input["role"] == "input"

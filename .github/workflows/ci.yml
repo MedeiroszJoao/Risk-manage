@@ -38,7 +38,7 @@ jobs:
       - name: Lint
         run: ruff check src tests scripts
       - name: Run deterministic case
-        run: python scripts/run_case.py --synthetic
+        run: python scripts/run_case.py --synthetic --seed 20261124 --observations 1800
       - name: Build and verify deterministic evidence bundle
         run: |
           python scripts/build_evidence_manifest.py --bundle-dir reports/generated --experiment-id frtb-ima-synthetic-case --seed 20261124 --parameters '{"synthetic": true, "observations": 1800}' --command 'python scripts/run_case.py --synthetic --seed 20261124 --observations 1800'

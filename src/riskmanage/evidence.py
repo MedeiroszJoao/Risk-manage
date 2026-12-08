@@ -174,9 +174,15 @@ def _artifact_entries(bundle_root: Path, artifacts: Sequence[Mapping[str, Any]] 
                 raise ValueError(
                     f"symlink found in evidence bundle: {path.relative_to(bundle_root)}"
                 )
-            if path.is_file() and path.name not in {"manifest.json", "manifest.sha256"}:
+            if path.is_file():
                 rel = path.relative_to(bundle_root).as_posix()
-                role = "input" if PurePosixPath(rel).parts[0] == "inputs" else "output"
+                if rel in {"manifest.json", "manifest.sha256"}:
+                    continue
+                is_input = (
+                    PurePosixPath(rel).parts[0] == "inputs"
+                    or rel == "market_data_input.csv"
+                )
+                role = "input" if is_input else "output"
                 discovered.append({"path": rel, "role": role})
         artifacts = discovered
 
@@ -358,6 +364,16 @@ def verify_evidence_bundle(manifest_path: str | Path) -> dict[str, Any]:
             errors.append(f"hash mismatch: {relative}")
             continue
         verified_files += 1
+
+    for candidate in sorted(root.rglob("*")):
+        relative = candidate.relative_to(root).as_posix()
+        if candidate.is_symlink():
+            errors.append(f"symlink found in evidence bundle: {relative}")
+            continue
+        if not candidate.is_file() or relative in {"manifest.json", "manifest.sha256"}:
+            continue
+        if relative not in seen:
+            errors.append(f"undeclared artifact: {relative}")
 
     return {
         "valid": not errors,
