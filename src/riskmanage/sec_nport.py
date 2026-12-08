@@ -188,7 +188,7 @@ def _normalize_utc_timestamp(value: str, field: str) -> str:
     except ValueError as exc:
         raise ValueError(f"{field} must be a valid ISO-8601 timestamp") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
-        raise ValueError(f"{field} must include an explicit UTC offset")
+        raise ValueError(f"{field} must be an ISO-8601 timestamp with an explicit UTC offset")
     return parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
