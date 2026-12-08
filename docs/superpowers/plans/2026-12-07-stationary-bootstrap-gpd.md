@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Stationary bootstrap is disabled by default (`n_full_sample_stationary_bootstrap=0`).
-- Block lengths are measured in ordered observations and must satisfy (1 \le L \le N).
+- Block lengths are measured in ordered observations and must satisfy 1 ≤ L ≤ N.
 - Stationary bootstrap requires an exactly aligned, unique, strictly increasing datetime sequence.
 - The full-sample threshold quantile is reselected in every stationary-bootstrap replicate.
 - Existing IID bootstrap outputs must remain deterministic and unchanged when the new option is disabled.
