@@ -1,4 +1,5 @@
 
+import importlib.util
 import json
 import math
 import subprocess
@@ -561,12 +562,20 @@ def _run_heston_reference_generator(*args):
     )
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
 def test_heston_high_precision_reference_generator_check_mode():
     result = _run_heston_reference_generator("--check")
     assert result.returncode == 0, result.stdout + result.stderr
     assert "reference fixture is reproducible" in result.stdout.lower()
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
 def test_heston_high_precision_reference_generator_writes_valid_fixture(tmp_path):
     output = tmp_path / "regenerated_reference.json"
     result = _run_heston_reference_generator("--output", output)
@@ -582,6 +591,10 @@ def test_heston_high_precision_reference_generator_writes_valid_fixture(tmp_path
     ]
 
 
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
 def test_heston_high_precision_reference_generator_detects_fixture_drift(tmp_path):
     fixture_path = tmp_path / "tampered_reference.json"
     fixture = _load_heston_high_precision_reference()
