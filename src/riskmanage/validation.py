@@ -192,6 +192,14 @@ def backtest_var(
             raise ValueError("observation_dates must contain valid dates") from exc
         if dates.hasnans or dates.has_duplicates or not dates.is_monotonic_increasing:
             raise ValueError("observation_dates must be valid, unique and increasing")
+        if (
+            isinstance(hpl, pd.Series)
+            and isinstance(hpl.index, pd.DatetimeIndex)
+            and not dates.equals(hpl.index)
+        ):
+            raise ValueError(
+                "observation_dates must match the datetime Series index exactly"
+            )
 
     finite_hpl = np.isfinite(h)
     finite_var = np.isfinite(v)
