@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import csv
+from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 import zipfile
 
 
@@ -44,40 +46,58 @@ def _decimal_text(value: Decimal | None) -> str | None:
 
 
 def _find_table(dataset_dir: Path, table_name: str) -> Path:
+    root = dataset_dir.resolve(strict=True)
     candidates = []
-    for path in dataset_dir.rglob("*"):
+    for path in root.rglob("*"):
         if not path.is_file():
             continue
         stem = path.stem.upper()
-        if stem == table_name or stem.endswith("_" + table_name):
-            candidates.append(path)
+        if stem != table_name and not stem.endswith("_" + table_name):
+            continue
+        if path.is_symlink():
+            raise ValueError(f"SEC N-PORT table must not be a symlink: {path.name}")
+        resolved = path.resolve(strict=True)
+        if not resolved.is_relative_to(root):
+            raise ValueError(f"SEC N-PORT table escapes dataset directory: {path.name}")
+        if not resolved.is_file():
+            raise ValueError(f"SEC N-PORT table is not a regular file: {path.name}")
+        candidates.append(resolved)
     if not candidates:
         raise FileNotFoundError(
-            f"Could not find {table_name}.tsv under {dataset_dir}; "
+            f"Could not find {table_name}.tsv under {root}; "
             "extract the official SEC N-PORT quarterly data set first"
         )
     if len(candidates) > 1:
         raise ValueError(
-            f"Multiple {table_name} tables found under {dataset_dir}; "
+            f"Multiple {table_name} tables found under {root}; "
             "use a directory containing exactly one quarterly data set"
         )
     return candidates[0]
-
 
 def _iter_tsv(path: Path):
     with path.open("r", encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle, delimiter="\t")
         if reader.fieldnames is None:
             raise ValueError(f"{path.name} has no TSV header")
-        reader.fieldnames = [name.strip().upper() for name in reader.fieldnames]
-        for row in reader:
+        normalized_fields = [name.strip().upper() for name in reader.fieldnames]
+        if any(not name for name in normalized_fields):
+            raise ValueError(f"{path.name} contains an empty TSV column name")
+        if len(set(normalized_fields)) != len(normalized_fields):
+            raise ValueError(f"{path.name} contains duplicate TSV column names")
+        reader.fieldnames = normalized_fields
+        for row_number, row in enumerate(reader, start=2):
+            if None in row or any(value is None for value in row.values()):
+                raise ValueError(
+                    f"{path.name} row {row_number} does not match its TSV header width"
+                )
             normalized = {
-                str(key).strip().upper(): (value.strip() if isinstance(value, str) else value)
+                str(key).strip().upper(): (
+                    value.strip() if isinstance(value, str) else value
+                )
                 for key, value in row.items()
                 if key is not None
             }
             yield normalized
-
 
 def _rows_for_accession(path: Path, accession_digits: str) -> list[dict[str, str]]:
     rows = []
@@ -160,6 +180,18 @@ def _verify_archive_members(
     return verified
 
 
+def _normalize_utc_timestamp(value: str, field: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be an ISO-8601 timestamp with timezone")
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError(f"{field} must be a valid ISO-8601 timestamp") from exc
+    if parsed.tzinfo is None or parsed.utcoffset() is None:
+        raise ValueError(f"{field} must include an explicit UTC offset")
+    return parsed.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
 def parse_nport_dataset(
     dataset_dir: str | Path,
     accession: str,
@@ -168,6 +200,8 @@ def parse_nport_dataset(
     source_url: str | None = None,
     dataset_release: str | None = None,
     dataset_published_at: str | None = None,
+    dataset_published_at_source: str | None = None,
+    dataset_published_at_retrieved_at: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Parse one explicitly selected SEC N-PORT filing from extracted TSV data.
 
@@ -178,6 +212,41 @@ def parse_nport_dataset(
     root = Path(dataset_dir).expanduser().resolve()
     if not root.is_dir():
         raise NotADirectoryError(root)
+    normalized_publication_time = (
+        _normalize_utc_timestamp(dataset_published_at, "dataset_published_at")
+        if dataset_published_at is not None else None
+    )
+    normalized_publication_retrieval = (
+        _normalize_utc_timestamp(
+            dataset_published_at_retrieved_at,
+            "dataset_published_at_retrieved_at",
+        )
+        if dataset_published_at_retrieved_at is not None else None
+    )
+    if normalized_publication_time is not None:
+        if not (
+            isinstance(dataset_published_at_source, str)
+            and dataset_published_at_source.strip()
+        ):
+            raise ValueError(
+                "dataset_published_at_source is required when dataset_published_at is supplied"
+            )
+        if normalized_publication_retrieval is None:
+            raise ValueError(
+                "dataset_published_at_retrieved_at is required when dataset_published_at is supplied"
+            )
+    if normalized_publication_time is None and (
+        dataset_published_at_source is not None
+        or normalized_publication_retrieval is not None
+    ):
+        raise ValueError(
+            "publication timestamp source/retrieval metadata requires dataset_published_at"
+        )
+    if source_url is not None:
+        parsed_source_url = urlparse(source_url)
+        if parsed_source_url.scheme != "https" or not parsed_source_url.netloc:
+            raise ValueError("source_url must be an absolute HTTPS URL")
+
     archive_metadata: dict[str, Any] = {"status": "not_provided"}
     if source_archive is not None:
         archive_input = Path(source_archive).expanduser()
@@ -193,14 +262,18 @@ def parse_nport_dataset(
             "sha256": _sha256(archive_path),
             "source_url": source_url,
             "dataset_release": dataset_release,
-            "dataset_published_at": dataset_published_at,
+            "dataset_published_at": normalized_publication_time,
+            "dataset_published_at_source": dataset_published_at_source,
+            "dataset_published_at_retrieved_at": normalized_publication_retrieval,
         }
     else:
         archive_metadata.update(
             {
                 "source_url": source_url,
                 "dataset_release": dataset_release,
-                "dataset_published_at": dataset_published_at,
+                "dataset_published_at": normalized_publication_time,
+                "dataset_published_at_source": dataset_published_at_source,
+                "dataset_published_at_retrieved_at": normalized_publication_retrieval,
             }
         )
     accession_digits = _normalize_accession(accession)
@@ -406,12 +479,12 @@ def parse_nport_dataset(
         "submission_type": submission_type,
         "amendment_status": amendment_status,
         "acceptance_datetime": None,
-        "public_availability_timestamp": None,
+        "public_availability_timestamp": normalized_publication_time,
         "availability_metadata_note": (
-            "The EDGAR acceptance timestamp and quarterly bulk-dataset publication "
-            "timestamp are not included in the SEC flat-file SUBMISSION schema. Obtain "
-            "those timestamps independently before point-in-time backtesting; do not "
-            "substitute REPORT_DATE or FILING_DATE for public availability."
+            "The EDGAR acceptance timestamp is not included in the SEC flat-file "
+            "SUBMISSION schema. The quarterly bulk-dataset publication timestamp is "
+            "populated only when supplied with a source reference; otherwise it remains "
+            "null. Do not substitute REPORT_DATE or FILING_DATE for public availability."
         ),
         "registrant_cik": registrant["CIK"],
         "registrant_name": registrant["REGISTRANT_NAME"],

@@ -1,6 +1,6 @@
 # Heston Experiment Evidence Integration — Design
 
-**Status:** Proposed; implementation is blocked pending user approval.
+**Status:** Implemented on the PR #9 review branch; acceptance remains subject to the PR's final CI and code review.
 
 ## Intent
 
@@ -97,6 +97,17 @@ Add focused tests for the shared helper and seed schedule:
 - The benchmark seed schedule returns exactly six pricing seeds and ten convergence seeds using the existing formulas.
 - The benchmark report's row-level seeds correspond to the top-level seed schedule.
 - CI runs the bundle creation and verification under both supported Python versions.
+
+## Implementation record
+
+- Added `src/riskmanage/experiments.py` with source/destination validation, symlink rejection, staged byte-copy, manifest generation, closed-bundle verification and atomic publication to a new final directory.
+- Added focused tests for successful byte-preserving bundles, invalid destinations/roles, missing and symlinked sources, existing targets, prefix collisions and injected copy failure cleanup.
+- Integrated `--evidence-dir` into `scripts/run_heston_benchmark.py`; the existing `--output` path remains intact.
+- Added each of the six pricing and ten time-step-convergence seeds to the report and a top-level seed lineage/schedule. The pre-existing seed formulas and random draws are preserved.
+- Extended the Python 3.11/3.12 CI matrix to verify and upload a separate Heston evidence-bundle artifact while retaining the legacy JSON artifact.
+- Added N-PORT parser hardening and fail-closed evidence-manifest validation as companion PR #9 work.
+
+The final acceptance state is the successful CI run associated with the updated PR head. Do not describe this software evidence as market, scientific or regulatory validation.
 
 ## Constraints and review focus
 

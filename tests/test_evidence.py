@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from riskmanage.evidence import (
+    _git_worktree_paths,
+    _json_safe,
     build_run_manifest,
     verify_evidence_bundle,
     write_run_manifest,
@@ -163,3 +168,156 @@ def test_manifest_records_pull_request_head_and_base_commits(tmp_path: Path, mon
 
     assert manifest["ci"]["GITHUB_PR_HEAD_SHA"] == head_sha
     assert manifest["ci"]["GITHUB_PR_BASE_SHA"] == base_sha
+
+
+
+def test_json_safe_serializes_sets_in_stable_order_and_arrays_as_lists():
+    assert _json_safe({"values": {3, 1, 2}}) == {"values": [1, 2, 3]}
+    assert _json_safe({"matrix": np.array([[1, 2], [3, 4]])}) == {
+        "matrix": [[1, 2], [3, 4]]
+    }
+
+
+def test_json_safe_rejects_mapping_keys_that_collapse_to_same_string():
+    with pytest.raises(ValueError, match="collide"):
+        _json_safe({1: "integer key", "1": "string key"})
+
+
+def test_json_safe_rejects_non_finite_float_values():
+    with pytest.raises(ValueError, match="NaN or infinity"):
+        _json_safe({"estimate": float("nan")})
+
+
+def test_git_worktree_snapshot_preserves_unusual_names_and_rename_sources(monkeypatch):
+    import riskmanage.evidence as evidence
+
+    payload = (
+        b" M path with spaces.csv\0"
+        b"?? line\nbreak.csv\0"
+        b"R  new name.csv\0old name.csv\0"
+    )
+    monkeypatch.setattr(
+        evidence.subprocess,
+        "run",
+        lambda *args, **kwargs: SimpleNamespace(returncode=0, stdout=payload),
+    )
+
+    paths = _git_worktree_paths(Path("."))
+
+    assert paths == ["line\nbreak.csv", "new name.csv", "old name.csv", "path with spaces.csv"]
+
+
+def test_verifier_rejects_non_object_manifest_even_with_valid_checksum(tmp_path: Path):
+    root = _bundle(tmp_path)
+    manifest_path = root / "manifest.json"
+    payload = b"[]\n"
+    manifest_path.write_bytes(payload)
+    (root / "manifest.sha256").write_text(
+        f"{hashlib.sha256(payload).hexdigest()}  manifest.json\n",
+        encoding="ascii",
+    )
+
+    result = verify_evidence_bundle(manifest_path)
+
+    assert result["valid"] is False
+    assert "manifest root must be a JSON object" in result["errors"]
+
+
+def test_verifier_rejects_malformed_artifact_metadata_with_valid_manifest_checksum(
+    tmp_path: Path,
+):
+    root = _bundle(tmp_path)
+    manifest = build_run_manifest(
+        bundle_root=root,
+        experiment_id="malformed-entry",
+        command=["python", "run.py"],
+    )
+    manifest["artifacts"][0]["role"] = "input-or-output"
+    manifest_path = write_run_manifest(manifest, root)
+    payload = manifest_path.read_bytes()
+    # Re-signing the checksum models a structurally invalid but internally rehashed manifest.
+    (root / "manifest.sha256").write_text(
+        f"{hashlib.sha256(payload).hexdigest()}  manifest.json\n",
+        encoding="ascii",
+    )
+
+    result = verify_evidence_bundle(manifest_path)
+
+    assert result["valid"] is False
+    assert any("invalid artifact role" in error for error in result["errors"])
+
+
+def test_verifier_rejects_symlinked_manifest_checksum(tmp_path: Path):
+    root = _bundle(tmp_path)
+    manifest = build_run_manifest(
+        bundle_root=root,
+        experiment_id="symlink-checksum",
+        command=["python", "run.py"],
+    )
+    manifest_path = write_run_manifest(manifest, root)
+    checksum_path = root / "manifest.sha256"
+    outside = tmp_path.parent / f"{tmp_path.name}-external-checksum"
+    outside.write_text(checksum_path.read_text(encoding="ascii"), encoding="ascii")
+    checksum_path.unlink()
+    checksum_path.symlink_to(outside)
+
+    result = verify_evidence_bundle(manifest_path)
+
+    assert result["valid"] is False
+    assert any("must not be a symlink" in error for error in result["errors"])
+
+
+
+def test_manifest_redaction_rejects_colliding_mapping_keys(tmp_path: Path):
+    root = _bundle(tmp_path)
+    with pytest.raises(ValueError, match="collide"):
+        build_run_manifest(
+            bundle_root=root,
+            experiment_id="colliding-keys",
+            command=["python", "run.py"],
+            parameters={1: "first", "1": "second"},
+        )
+
+
+def test_verifier_rejects_boolean_schema_version_even_with_valid_checksum(
+    tmp_path: Path,
+):
+    root = _bundle(tmp_path)
+    manifest = build_run_manifest(
+        bundle_root=root,
+        experiment_id="boolean-schema-version",
+        command=["python", "run.py"],
+    )
+    manifest["schema_version"] = True
+    manifest_path = write_run_manifest(manifest, root)
+    payload = manifest_path.read_bytes()
+    (root / "manifest.sha256").write_text(
+        f"{hashlib.sha256(payload).hexdigest()}  manifest.json\n",
+        encoding="ascii",
+    )
+
+    result = verify_evidence_bundle(manifest_path)
+
+    assert result["valid"] is False
+    assert any("schema_version must be an integer" in error for error in result["errors"])
+
+
+def test_verifier_rejects_malformed_command_even_with_valid_checksum(tmp_path: Path):
+    root = _bundle(tmp_path)
+    manifest = build_run_manifest(
+        bundle_root=root,
+        experiment_id="malformed-command",
+        command=["python", "run.py"],
+    )
+    manifest["command"] = "--seed 123"
+    manifest_path = write_run_manifest(manifest, root)
+    payload = manifest_path.read_bytes()
+    (root / "manifest.sha256").write_text(
+        f"{hashlib.sha256(payload).hexdigest()}  manifest.json\n",
+        encoding="ascii",
+    )
+
+    result = verify_evidence_bundle(manifest_path)
+
+    assert result["valid"] is False
+    assert any("command must be a non-empty list of strings" in error for error in result["errors"])

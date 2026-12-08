@@ -60,6 +60,7 @@ The parser records:
 - REPORT_DATE (holdings as-of date) and FILING_DATE (filing date) as distinct fields;
 - registrant, series, position count, table filenames and per-table SHA-256 hashes;
 - optional original quarterly ZIP filename, byte size and SHA-256, plus source URL and SEC dataset release identifier;
+- optional `public_availability_timestamp` only when an independently sourced ISO-8601 timestamp, its source reference and retrieval timestamp are supplied; the time is normalized to UTC and copied into the top-level point-in-time field;
 - when the ZIP is supplied, proof that each selected extracted TSV matches exactly one member inside that ZIP byte-for-byte, with member path and digest recorded;
 - normalized positions CSV hash and a detached checksum for the snapshot manifest.
 
@@ -76,9 +77,9 @@ python scripts/parse_sec_nport.py \
   --output-dir data/processed/sec_nport/ivv_2026-06-30
 ~~~
 
-If --source-archive is omitted, the parser records source_archive.status = not_provided; table hashes alone do not prove provenance to the original quarterly archive. When supplied, each selected extracted table must match its unique ZIP member; the manifest records that member path and hash. The SEC page's “Last Reviewed or Updated” date is not treated as a dataset publication timestamp, so publication and EDGAR acceptance timestamps remain null unless independently sourced.
+If `--source-archive` is omitted, the parser records `source_archive.status = not_provided`; table hashes alone do not prove provenance to the original quarterly archive. When supplied, each selected extracted table must match its unique ZIP member; the manifest records that member path and hash. The SEC page's “Last Reviewed or Updated” date is not treated as a dataset publication timestamp. The parser never infers public availability from `REPORT_DATE` or `FILING_DATE`.
 
-**Point-in-time limitation:** the SEC flat-file SUBMISSION schema exposes filing and report dates, but not the EDGAR acceptance timestamp or the quarterly dataset publication timestamp. The parser leaves acceptance_datetime and public_availability_timestamp null rather than guessing. Obtain those availability timestamps independently before using the filing in a historical information set. Never treat REPORT_DATE as the date the holdings became public.
+**Point-in-time limitation:** the SEC flat-file SUBMISSION schema exposes filing and report dates, but not the EDGAR acceptance timestamp or the quarterly dataset publication timestamp. `acceptance_datetime` remains null because the parser does not retrieve EDGAR acceptance metadata. `public_availability_timestamp` remains null unless the caller supplies an independently sourced `--dataset-published-at` together with `--dataset-published-at-source` and `--dataset-published-at-retrieved-at`. The timestamp must include a timezone and is normalized to UTC. Never treat `REPORT_DATE` or `FILING_DATE` as the bulk release's public availability time.
 
 **Interpretation boundary:** these data are snapshots of positions disclosed by registered funds. They are not bank desk positions, transaction-level histories, daily positions, actual P&L (APL), qualifying RFET evidence or regulatory FRTB IMA validation. The test fixture includes three positions only; it is not a complete ETF portfolio. Reconcile material outputs to the original filing XML, especially for amendments, multi-series filers, derivative schedules, currencies and identifiers.
 

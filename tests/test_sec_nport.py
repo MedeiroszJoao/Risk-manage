@@ -249,3 +249,105 @@ def test_nport_rejects_invalid_source_archive(nport_dataset: Path, tmp_path: Pat
 
     with pytest.raises(ValueError, match="not a valid ZIP"):
         parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
+
+
+
+def test_nport_publication_timestamp_requires_source_and_is_normalized_to_utc(
+    nport_dataset: Path,
+):
+    with pytest.raises(ValueError, match="source is required"):
+        parse_nport_dataset(
+            nport_dataset,
+            ACCESSION,
+            dataset_published_at="2026-08-25T15:30:00-04:00",
+        )
+
+    _, manifest = parse_nport_dataset(
+        nport_dataset,
+        ACCESSION,
+        dataset_published_at="2026-08-25T15:30:00-04:00",
+        dataset_published_at_source="https://www.sec.gov/example-release-page",
+        dataset_published_at_retrieved_at="2026-12-08T12:00:00-03:00",
+    )
+
+    assert manifest["public_availability_timestamp"] == "2026-08-25T19:30:00Z"
+    assert manifest["source_archive"]["dataset_published_at"] == "2026-08-25T19:30:00Z"
+    assert manifest["source_archive"]["dataset_published_at_source"] == (
+        "https://www.sec.gov/example-release-page"
+    )
+    assert manifest["source_archive"]["dataset_published_at_retrieved_at"] == (
+        "2026-12-08T15:00:00Z"
+    )
+
+
+@pytest.mark.parametrize(
+    "timestamp",
+    ["2026-08-25T19:30:00", "not-a-date", ""],
+)
+def test_nport_rejects_publication_timestamps_without_timezone_or_valid_iso_format(
+    nport_dataset: Path,
+    timestamp: str,
+):
+    with pytest.raises(ValueError, match="ISO-8601"):
+        parse_nport_dataset(
+            nport_dataset,
+            ACCESSION,
+            dataset_published_at=timestamp,
+            dataset_published_at_source="https://www.sec.gov/example-release-page",
+        )
+
+
+def test_nport_rejects_http_source_url(nport_dataset: Path):
+    with pytest.raises(ValueError, match="HTTPS"):
+        parse_nport_dataset(
+            nport_dataset,
+            ACCESSION,
+            source_url="http://www.sec.gov/example.zip",
+        )
+
+
+def test_nport_rejects_duplicate_normalized_tsv_column_names(nport_dataset: Path):
+    submission = nport_dataset / "SUBMISSION.tsv"
+    submission.write_text(
+        "ACCESSION_NUMBER\tFILING_DATE\tREPORT_DATE\tSUB_TYPE\t sub_type \n"
+        f"{ACCESSION_COMPACT}\t2026-08-25\t2026-06-30\tNPORT-P\tNPORT-P\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="duplicate TSV column names"):
+        parse_nport_dataset(nport_dataset, ACCESSION)
+
+
+def test_nport_rejects_table_symlink(nport_dataset: Path, tmp_path: Path):
+    table = nport_dataset / "SUBMISSION.tsv"
+    original = tmp_path / "SUBMISSION-original.tsv"
+    table.rename(original)
+    table.symlink_to(original)
+
+    with pytest.raises(ValueError, match="must not be a symlink"):
+        parse_nport_dataset(nport_dataset, ACCESSION)
+
+
+def test_nport_rejects_tsv_rows_wider_than_header(nport_dataset: Path):
+    table = nport_dataset / "SUBMISSION.tsv"
+    table.write_text(
+        "ACCESSION_NUMBER\tFILING_DATE\tREPORT_DATE\tSUB_TYPE\n"
+        f"{ACCESSION_COMPACT}\t2026-08-25\t2026-06-30\tNPORT-P\textra\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="header width"):
+        parse_nport_dataset(nport_dataset, ACCESSION)
+
+
+
+def test_nport_publication_timestamp_requires_retrieval_timestamp(
+    nport_dataset: Path,
+):
+    with pytest.raises(ValueError, match="retrieved_at is required"):
+        parse_nport_dataset(
+            nport_dataset,
+            ACCESSION,
+            dataset_published_at="2026-08-25T19:30:00Z",
+            dataset_published_at_source="https://www.sec.gov/example-release-page",
+        )

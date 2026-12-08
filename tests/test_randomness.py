@@ -60,3 +60,36 @@ def test_synthetic_market_fixture_exports_its_rng_provenance():
         for key, value in seed_manifest_metadata(20261124).items()
         if key != "seed"
     }
+
+
+
+@pytest.mark.parametrize("bad_seed", [True, np.bool_(False), -1, [1, -2], [1, True], [1, 2.5], "123", []])
+def test_randomness_rejects_invalid_seed_entropy(bad_seed):
+    with pytest.raises(ValueError):
+        create_rng(bad_seed)
+
+
+def test_randomness_accepts_numpy_integer_and_integer_array_seed():
+    scalar_rng, scalar_metadata = create_rng(np.int64(123))
+    sequence_rng, sequence_metadata = create_rng(np.array([1, 2, 3], dtype=np.int64))
+
+    assert scalar_rng.integers(0, 100) == np.random.Generator(np.random.PCG64(123)).integers(0, 100)
+    expected_sequence_rng = np.random.Generator(
+        np.random.PCG64(np.random.SeedSequence([1, 2, 3]))
+    )
+    assert sequence_rng.integers(0, 100) == expected_sequence_rng.integers(0, 100)
+    assert sequence_metadata["seed_entropy"] == [1, 2, 3]
+    assert sequence_metadata["spawn_key"] == []
+    assert scalar_metadata["seed_entropy"] == 123
+
+
+@pytest.mark.parametrize("bad_count", [True, np.bool_(True), 0, -1, 1.5])
+def test_spawn_rngs_rejects_non_integer_stream_counts(bad_count):
+    with pytest.raises(ValueError, match="positive integer"):
+        spawn_rngs(1, n_streams=bad_count)
+
+
+def test_spawn_rngs_accepts_numpy_integer_count():
+    streams, metadata = spawn_rngs(123, n_streams=np.int64(2))
+    assert len(streams) == 2
+    assert metadata["n_streams"] == 2

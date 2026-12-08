@@ -29,3 +29,18 @@ python scripts/verify_evidence.py reports/generated/manifest.json
 ~~~
 
 A valid manifest establishes that listed bundle files match their recorded SHA-256 hashes. It does not turn synthetic results into empirical evidence or prove model correctness. See [REPRODUCIBILITY.md](../docs/REPRODUCIBILITY.md).
+
+
+## Heston benchmark evidence bundle
+
+The standalone Heston Fourier / QE-M benchmark can write a separate evidence bundle without changing its report output:
+
+```bash
+python scripts/run_heston_benchmark.py \
+  --paths 20000 --steps 96 --pilot-paths 2048 --seed 20261125 \
+  --output reports/generated/heston_benchmark.json \
+  --evidence-dir reports/generated/heston_benchmark_evidence
+python scripts/verify_evidence.py reports/generated/heston_benchmark_evidence/manifest.json
+```
+
+Use a new evidence directory for every run. The bundle manifest binds the report bytes to the command, configuration, environment and RNG lineage. This is an artifact-integrity record for a synthetic numerical benchmark, not a market validation result.

@@ -4,12 +4,14 @@ from datetime import datetime, timezone
 from importlib import metadata
 import hashlib
 import json
+import math
 import os
 from pathlib import Path, PurePosixPath
 import platform
 import re
 import subprocess
 import sys
+import tempfile
 from typing import Any, Mapping, Sequence
 
 
@@ -40,15 +42,45 @@ def _utc_now() -> str:
     return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
+def _canonical_json_key(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+
 def _json_safe(value: Any) -> Any:
-    if value is None or isinstance(value, (str, int, float, bool)):
+    """Convert supported values to deterministic JSON primitives.
+
+    Sets are sorted by their canonical JSON representation; mappings that would
+    collide after stringifying keys fail rather than silently overwriting data.
+    NumPy-like arrays/scalars are converted through tolist()/item().
+    """
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("manifest values must not contain NaN or infinity")
         return value
     if isinstance(value, Path):
         return value.name
     if isinstance(value, Mapping):
-        return {str(key): _json_safe(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple, set)):
+        converted: dict[str, Any] = {}
+        for key, item in value.items():
+            string_key = str(key)
+            if string_key in converted:
+                raise ValueError(
+                    f"manifest mapping has keys that collide after string conversion: {string_key!r}"
+                )
+            converted[string_key] = _json_safe(item)
+        return converted
+    if isinstance(value, (list, tuple)):
         return [_json_safe(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        converted = [_json_safe(item) for item in value]
+        return sorted(converted, key=_canonical_json_key)
+    if hasattr(value, "tolist"):
+        try:
+            return _json_safe(value.tolist())
+        except (TypeError, ValueError):
+            pass
     if hasattr(value, "item"):
         try:
             return _json_safe(value.item())
@@ -56,17 +88,24 @@ def _json_safe(value: Any) -> Any:
             pass
     return str(value)
 
-
 def _redact(value: Any, key: str | None = None) -> Any:
     if key is not None and _SECRET_KEY.search(key):
         return "[REDACTED]"
     if isinstance(value, Mapping):
-        return {
-            str(child_key): _redact(child_value, str(child_key))
-            for child_key, child_value in value.items()
-        }
+        redacted: dict[str, Any] = {}
+        for child_key, child_value in value.items():
+            string_key = str(child_key)
+            if string_key in redacted:
+                raise ValueError(
+                    f"manifest mapping has keys that collide after string conversion: {string_key!r}"
+                )
+            redacted[string_key] = _redact(child_value, string_key)
+        return redacted
     if isinstance(value, (list, tuple)):
         return [_redact(item) for item in value]
+    if isinstance(value, (set, frozenset)):
+        items = [_redact(item) for item in value]
+        return sorted(items, key=_canonical_json_key)
     return _json_safe(value)
 
 
@@ -149,6 +188,45 @@ def _git_value(repo_root: Path, *args: str) -> str | None:
         return None
     return result.stdout.strip()
 
+
+def _git_worktree_paths(repo_root: Path) -> list[str] | None:
+    """Return changed paths from NUL-delimited porcelain output.
+
+    NUL delimiters preserve unusual filenames; rename/copy records contain both
+    destination and source paths and both are retained in the provenance record.
+    """
+    try:
+        result = subprocess.run(
+            ["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"],
+            cwd=repo_root,
+            check=False,
+            capture_output=True,
+            text=False,
+            timeout=3,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+
+    records = result.stdout.split(b"\0")
+    paths: set[str] = set()
+    index = 0
+    while index < len(records):
+        record = records[index]
+        index += 1
+        if not record:
+            continue
+        if len(record) < 4:
+            paths.add(os.fsdecode(record))
+            continue
+        status = record[:2].decode("ascii", errors="replace")
+        paths.add(os.fsdecode(record[3:]))
+        if "R" in status or "C" in status:
+            if index < len(records) and records[index]:
+                paths.add(os.fsdecode(records[index]))
+                index += 1
+    return sorted(paths)
 
 def _runtime_environment() -> dict[str, Any]:
     installed: dict[str, str] = {}
@@ -243,12 +321,11 @@ def build_run_manifest(
         raise NotADirectoryError(root)
     repository = Path(repo_root).expanduser().resolve() if repo_root else Path.cwd().resolve()
     commit = _git_value(repository, "rev-parse", "HEAD")
-    dirty_result = _git_value(repository, "status", "--porcelain", "--untracked-files=all")
-    dirty_state = "unavailable" if dirty_result is None else ("dirty" if dirty_result else "clean")
-    uncommitted_paths = (
-        [line[3:] for line in dirty_result.splitlines() if len(line) >= 4]
-        if dirty_result is not None
-        else None
+    uncommitted_paths = _git_worktree_paths(repository)
+    dirty_state = (
+        "unavailable"
+        if uncommitted_paths is None
+        else ("dirty" if uncommitted_paths else "clean")
     )
 
     ci_values = {
@@ -287,6 +364,25 @@ def build_run_manifest(
     }
 
 
+def _atomic_write(path: Path, payload: bytes) -> None:
+    """Atomically replace one file using a uniquely created sibling temporary file."""
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent
+    )
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        try:
+            temporary.unlink()
+        except FileNotFoundError:
+            pass
+
+
 def write_run_manifest(
     manifest: Mapping[str, Any],
     bundle_root: str | Path,
@@ -300,92 +396,228 @@ def write_run_manifest(
         raise ValueError("the manifest filename must be manifest.json at the bundle root")
     if manifest.get("schema") != MANIFEST_SCHEMA:
         raise ValueError("unsupported evidence manifest schema")
+    if manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION:
+        raise ValueError("unsupported evidence manifest schema version")
     payload = (
         json.dumps(_json_safe(manifest), indent=2, sort_keys=True, allow_nan=False) + "\n"
-    ).encode()
+    ).encode("utf-8")
     destination = root / "manifest.json"
-    temporary = root / "manifest.json.tmp"
-    temporary.write_bytes(payload)
-    temporary.replace(destination)
     digest = hashlib.sha256(payload).hexdigest()
-    (root / "manifest.sha256").write_text(
-        f"{digest}  {destination.name}\n",
-        encoding="ascii",
-    )
+    checksum_payload = f"{digest}  {destination.name}\n".encode("ascii")
+
+    # Each replacement is atomic. A process interruption between the two
+    # replacements yields a verifier-detectable mismatch, never a false pass.
+    _atomic_write(destination, payload)
+    _atomic_write(root / "manifest.sha256", checksum_payload)
     return destination
 
-
 def verify_evidence_bundle(manifest_path: str | Path) -> dict[str, Any]:
-    """Verify manifest checksum and every declared bundle artifact."""
-    path = Path(manifest_path).expanduser().resolve()
+    """Fail-closed verification of manifest structure, checksum and closed bundle."""
+    raw_path = Path(manifest_path).expanduser()
     errors: list[str] = []
     verified_files = 0
+
+    if raw_path.name != "manifest.json":
+        return {
+            "valid": False,
+            "verified_files": 0,
+            "errors": ["manifest file must be named manifest.json at the bundle root"],
+            "manifest_path": raw_path.name,
+        }
+    if raw_path.is_symlink():
+        return {
+            "valid": False,
+            "verified_files": 0,
+            "errors": ["manifest file must not be a symlink"],
+            "manifest_path": raw_path.name,
+        }
     try:
+        path = raw_path.resolve(strict=True)
+        if not path.is_file():
+            raise ValueError("manifest path is not a regular file")
         payload = path.read_bytes()
         manifest = json.loads(payload)
-    except (OSError, json.JSONDecodeError) as exc:
+    except (OSError, ValueError, json.JSONDecodeError, RuntimeError) as exc:
         return {
             "valid": False,
             "verified_files": 0,
             "errors": [f"cannot read manifest: {exc}"],
+            "manifest_path": raw_path.name,
+        }
+
+    if not isinstance(manifest, Mapping):
+        return {
+            "valid": False,
+            "verified_files": 0,
+            "errors": ["manifest root must be a JSON object"],
             "manifest_path": path.name,
         }
 
+    required_top_level = {
+        "schema",
+        "schema_version",
+        "experiment_id",
+        "created_at_utc",
+        "started_at_utc",
+        "completed_at_utc",
+        "reproducibility_claim",
+        "code",
+        "command",
+        "parameters",
+        "rng",
+        "environment",
+        "data_provenance",
+        "ci",
+        "artifacts",
+        "integrity",
+    }
+    missing_top_level = sorted(required_top_level - set(manifest))
+    if missing_top_level:
+        errors.append(f"manifest is missing required fields: {missing_top_level}")
     if manifest.get("schema") != MANIFEST_SCHEMA:
         errors.append("unsupported or missing manifest schema")
-    if manifest.get("schema_version") != MANIFEST_SCHEMA_VERSION:
+    schema_version = manifest.get("schema_version")
+    if isinstance(schema_version, bool) or not isinstance(schema_version, int):
+        errors.append("manifest schema_version must be an integer")
+    elif schema_version != MANIFEST_SCHEMA_VERSION:
         errors.append("unsupported or missing manifest schema version")
+    if not isinstance(manifest.get("experiment_id"), str) or not manifest["experiment_id"].strip():
+        errors.append("manifest experiment_id must be a non-empty string")
 
-    checksum_path = path.with_name(path.stem + ".sha256")
-    try:
-        checksum_line = checksum_path.read_text(encoding="ascii").strip()
-        expected_digest, separator, named_file = checksum_line.partition("  ")
-        actual_digest = hashlib.sha256(payload).hexdigest()
-        if not separator or named_file != path.name or expected_digest != actual_digest:
-            errors.append("manifest SHA-256 checksum mismatch")
-    except OSError:
-        errors.append("missing manifest SHA-256 checksum file")
+    created_at = manifest.get("created_at_utc")
+    if not isinstance(created_at, str):
+        errors.append("manifest created_at_utc must be an ISO-8601 timestamp")
+    else:
+        try:
+            parsed_created_at = datetime.fromisoformat(created_at.replace("Z", "+00:00"))
+            if parsed_created_at.tzinfo is None or parsed_created_at.utcoffset() != timezone.utc.utcoffset(parsed_created_at):
+                errors.append("manifest created_at_utc must include a UTC timezone")
+        except ValueError:
+            errors.append("manifest created_at_utc must be a valid ISO-8601 timestamp")
 
-    root = path.parent.resolve()
+    command = manifest.get("command")
+    if not isinstance(command, list) or not command or any(
+        not isinstance(argument, str) for argument in command
+    ):
+        errors.append("manifest command must be a non-empty list of strings")
+    for field in ("parameters", "environment", "data_provenance", "ci", "code"):
+        if not isinstance(manifest.get(field), Mapping):
+            errors.append(f"manifest {field} metadata must be an object")
+    rng = manifest.get("rng")
+    if rng is not None and not isinstance(rng, Mapping):
+        errors.append("manifest rng metadata must be an object or null")
+
+    code = manifest.get("code")
+    if isinstance(code, Mapping):
+        dirty_state = code.get("working_tree_state")
+        if dirty_state not in {"clean", "dirty", "unavailable"}:
+            errors.append("manifest working_tree_state must be clean, dirty or unavailable")
+        uncommitted_paths = code.get("uncommitted_paths")
+        if uncommitted_paths is not None and (
+            not isinstance(uncommitted_paths, list)
+            or any(not isinstance(item, str) for item in uncommitted_paths)
+        ):
+            errors.append("manifest uncommitted_paths must be a list of strings or null")
+        if dirty_state == "clean" and uncommitted_paths != []:
+            errors.append("clean working tree must have an empty uncommitted_paths list")
+        if dirty_state == "dirty" and not uncommitted_paths:
+            errors.append("dirty working tree must identify at least one uncommitted path")
+        commit = code.get("git_commit")
+        if commit is not None and (
+            not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit)
+        ):
+            errors.append("manifest git_commit must be a 40-character lowercase hexadecimal SHA or null")
+
+    environment = manifest.get("environment")
+    if isinstance(environment, Mapping) and not isinstance(environment.get("packages"), Mapping):
+        errors.append("manifest environment.packages must be an object")
+
+    integrity = manifest.get("integrity")
+    if not isinstance(integrity, Mapping):
+        errors.append("manifest integrity metadata must be an object")
+    else:
+        if integrity.get("hash_algorithm") != "sha256":
+            errors.append("manifest hash_algorithm must be sha256")
+        if integrity.get("manifest_checksum_file") != "manifest.sha256":
+            errors.append("manifest checksum filename must be manifest.sha256")
+
+    checksum_path = path.with_name("manifest.sha256")
+    if checksum_path.is_symlink():
+        errors.append("manifest checksum file must not be a symlink")
+    else:
+        try:
+            checksum_line = checksum_path.read_text(encoding="ascii").strip()
+            expected_digest, separator, named_file = checksum_line.partition("  ")
+            actual_digest = hashlib.sha256(payload).hexdigest()
+            if (
+                not separator
+                or not re.fullmatch(r"[0-9a-f]{64}", expected_digest)
+                or named_file != path.name
+                or expected_digest != actual_digest
+            ):
+                errors.append("manifest SHA-256 checksum mismatch")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"missing or unreadable manifest SHA-256 checksum file: {exc}")
+
+    root = path.parent
     seen: set[str] = set()
     entries = manifest.get("artifacts")
     if not isinstance(entries, list):
         entries = []
         errors.append("manifest artifacts must be a list")
 
-    for entry in entries:
+    for index, entry in enumerate(entries):
         if not isinstance(entry, Mapping):
-            errors.append("invalid artifact entry")
+            errors.append(f"invalid artifact entry at index {index}")
             continue
-        raw_path = entry.get("path")
+        raw_artifact_path = entry.get("path")
+        role = entry.get("role")
+        size_bytes = entry.get("size_bytes")
+        digest = entry.get("sha256")
+        if role not in {"input", "output"}:
+            errors.append(f"invalid artifact role at index {index}")
+            continue
+        if (
+            isinstance(size_bytes, bool)
+            or not isinstance(size_bytes, int)
+            or size_bytes < 0
+        ):
+            errors.append(f"invalid artifact size at index {index}")
+            continue
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            errors.append(f"invalid artifact SHA-256 at index {index}")
+            continue
         try:
-            if not isinstance(raw_path, str):
+            if not isinstance(raw_artifact_path, str):
                 raise ValueError("artifact path must be a string")
-            file_path, relative = _artifact_file(root, raw_path)
+            file_path, relative = _artifact_file(root, raw_artifact_path)
             if relative in seen:
                 raise ValueError(f"duplicate artifact path: {relative}")
             seen.add(relative)
-        except (ValueError, FileNotFoundError, OSError) as exc:
+            actual_size = file_path.stat().st_size
+            if actual_size != size_bytes:
+                errors.append(f"size mismatch: {relative}")
+                continue
+            if _sha256(file_path) != digest:
+                errors.append(f"hash mismatch: {relative}")
+                continue
+            verified_files += 1
+        except (ValueError, FileNotFoundError, OSError, RuntimeError) as exc:
             errors.append(str(exc))
             continue
 
-        if file_path.stat().st_size != entry.get("size_bytes"):
-            errors.append(f"size mismatch: {relative}")
-            continue
-        if _sha256(file_path) != entry.get("sha256"):
-            errors.append(f"hash mismatch: {relative}")
-            continue
-        verified_files += 1
-
-    for candidate in sorted(root.rglob("*")):
-        relative = candidate.relative_to(root).as_posix()
-        if candidate.is_symlink():
-            errors.append(f"symlink found in evidence bundle: {relative}")
-            continue
-        if not candidate.is_file() or relative in {"manifest.json", "manifest.sha256"}:
-            continue
-        if relative not in seen:
-            errors.append(f"undeclared artifact: {relative}")
+    try:
+        for candidate in sorted(root.rglob("*")):
+            relative = candidate.relative_to(root).as_posix()
+            if candidate.is_symlink():
+                errors.append(f"symlink found in evidence bundle: {relative}")
+                continue
+            if not candidate.is_file() or relative in {"manifest.json", "manifest.sha256"}:
+                continue
+            if relative not in seen:
+                errors.append(f"undeclared artifact: {relative}")
+    except OSError as exc:
+        errors.append(f"cannot enumerate evidence bundle: {exc}")
 
     return {
         "valid": not errors,
@@ -395,3 +627,4 @@ def verify_evidence_bundle(manifest_path: str | Path) -> dict[str, Any]:
         "experiment_id": manifest.get("experiment_id"),
         "schema_version": manifest.get("schema_version"),
     }
+

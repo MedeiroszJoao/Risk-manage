@@ -47,6 +47,39 @@ Artifacts use bundle-relative POSIX paths. Absolute paths, traversal, symlinks, 
 
 The manifest is generated after the run because output hashes cannot be known beforehand. A manifest cannot hash itself; its separate checksum file addresses that integrity problem. Hashes provide tamper detection, not authenticity against an attacker who can replace both the manifest and checksum. For stronger provenance, publish signed attestations or store released bundles in immutable/versioned storage.
 
+## Closed bundles for individual experiment runners
+
+The package-level `riskmanage.experiments.create_experiment_bundle` finalizer is the common path for runner-produced evidence. It accepts an explicit mapping of destination paths to already-created source files and optional input/output roles. It then:
+
+1. Validates every source as a regular file and rejects symlinks in its path components.
+2. Validates bundle-relative POSIX destination paths, roles, duplicates and file/directory prefix collisions.
+3. Copies the source bytes into a temporary sibling directory without modifying the source files.
+4. Reuses the version-1 manifest builder and detached checksum, then runs the same closed-bundle verifier.
+5. Renames the fully verified staging directory to a new final directory. A failed copy or verification leaves no published partial bundle.
+
+The final destination must not exist. This avoids silently overwriting a previous run; use a new run-specific directory for each experiment. The bundle helper does not sign artifacts or establish the identity of the author/source. SHA-256 remains a fixity/tamper-detection mechanism, not cryptographic authenticity.
+
+The Heston Fourier / QE-M benchmark is the first runner integrated with this interface:
+
+```bash
+python scripts/run_heston_benchmark.py \
+  --paths 20000 \
+  --steps 96 \
+  --pilot-paths 2048 \
+  --seed 20261125 \
+  --output /tmp/heston_benchmark.json \
+  --evidence-dir /tmp/heston_benchmark_evidence
+python scripts/verify_evidence.py /tmp/heston_benchmark_evidence/manifest.json
+```
+
+Its manifest classifies the experiment as a synthetic-parameter benchmark and declares that no market-data input was consumed. The report and manifest record the six pricing-call seeds and ten convergence-call seeds. They preserve the existing arithmetic schedule:
+- pricing calls: `root_seed + call_index`;
+- time-step calls: `root_seed + 10_000 + int(100 * maturity_years) + n_steps`.
+
+This schedule is recorded rather than replaced with `SeedSequence.spawn`, because changing it would change the actual random draws and break comparability with existing Heston benchmark reports. New independently schedulable replications should use child streams as described below. The current NumPy default generator is PCG64, but sequence compatibility remains conditional on the implementation, seed, method calls and compatible NumPy build/environment. See the NumPy compatibility note below.
+
+The CI matrix verifies the bundle and checks all 16 call-level seeds on both supported Python versions. The bundle is uploaded separately from the legacy benchmark JSON so consumers that rely on the original report artifact remain unaffected.
+
 ## Random-number generation and seeds
 
 Use local **numpy.random.Generator** instances. For parallel replications, derive one child stream per independently schedulable replication with **SeedSequence.spawn**; do not share a mutable global RNG across workers or use ad hoc root-seed-plus-worker-ID arithmetic.
@@ -62,7 +95,7 @@ replication_rngs, replication_metadata = spawn_rngs(
 
 Record the root entropy/seed, BitGenerator algorithm, NumPy version, SeedSequence pool size, spawn keys and replication identifiers. NumPy's default SeedSequence uses a 128-bit pool. Its documented birthday-bound estimate for an accidental pool collision is approximately n² × 2⁻¹²⁸ for n derived streams; for one million streams (about 2²⁰), this is approximately 2⁻⁸⁸. This is an estimate for collisions in the hashed seed pool, not a proof of zero correlation in finite output samples or a cryptographic security guarantee. Child streams are designed to be independent with very high probability; this is not a mathematical proof that every realized finite sample has zero correlation.
 
-The same integer seed reproduces the same sequence for the same implementation, algorithm and compatible library version. It does not promise sequence identity across NumPy versions, languages, PRNG implementations or every distribution sampler. Store generated random inputs or an explicit BitGenerator state when exact continuation from the middle of a simulation is required. Tests of statistical output must assess the estimator and its uncertainty; a passing PRNG test suite is not proof that a model is correct.
+The same integer seed reproduces the same sequence only under the documented compatibility conditions: the same BitGenerator, seed, sequence of method calls and arguments, and compatible NumPy build/runtime environment. It does not promise sequence identity across arbitrary NumPy versions, languages, PRNG implementations or every distribution sampler. Store generated random inputs or an explicit BitGenerator state when exact continuation from the middle of a simulation is required. Tests of statistical output must assess the estimator and its uncertainty; a passing PRNG test suite is not proof that a model is correct. This project records NumPy version and BitGenerator metadata, but does not claim universal bitwise portability.
 
 ## SEC Form N-PORT provenance and point-in-time use
 
@@ -104,6 +137,7 @@ N-PORT is a registered fund holdings disclosure, not a bank trading book, transa
 ## Primary technical references
 
 - NumPy parallel random generation and SeedSequence collision estimate: https://numpy.org/doc/stable/reference/random/parallel.html
+- NumPy BitGenerator and Generator compatibility conditions: https://numpy.org/doc/stable/reference/random/compatibility.html
 - uv project lock and sync: https://docs.astral.sh/uv/concepts/projects/sync/
 - uv in GitHub Actions: https://docs.astral.sh/uv/guides/integration/github/
 - SEC Form N-PORT Data Sets: https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets

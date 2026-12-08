@@ -74,14 +74,61 @@ jobs:
           if-no-files-found: error
           retention-days: 30
       - name: Run Heston Fourier / QE-M benchmark
+        env:
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          python scripts/run_heston_benchmark.py --paths 4000 --steps 32 --pilot-paths 512 --output /tmp/heston_benchmark.json
+          python scripts/run_heston_benchmark.py --paths 4000 --steps 32 --pilot-paths 512 --output /tmp/heston_benchmark.json --evidence-dir /tmp/heston_benchmark_evidence
           python -m json.tool /tmp/heston_benchmark.json > /dev/null
+          python scripts/verify_evidence.py /tmp/heston_benchmark_evidence/manifest.json
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          report = json.loads(Path("/tmp/heston_benchmark.json").read_text(encoding="utf-8"))
+          bundle = Path("/tmp/heston_benchmark_evidence")
+          manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+          schedule = report["random_number_generation"]["seed_schedule"]
+          pricing = report["cases"]
+          convergence = report["time_step_convergence"]
+          seeds = [row["seed"] for row in pricing] + [row["seed"] for row in convergence]
+
+          assert len(pricing) == 6 and len(convergence) == 10
+          assert len(seeds) == 16 and len(set(seeds)) == 16
+          assert [row["seed"] for row in pricing] == [row["seed"] for row in schedule["pricing_calls"]]
+          assert [row["seed"] for row in convergence] == [row["seed"] for row in schedule["time_step_convergence_calls"]]
+          assert manifest["rng"] == report["random_number_generation"]
+          assert manifest["rng"]["bit_generator"] == report["random_number_generation"]["bit_generator"]
+          assert manifest["parameters"]["seed_schedule"] == schedule
+          assert manifest["data_provenance"]["market_data_input_consumed"] is False
+          assert manifest["code"]["git_commit"] == os.environ["GITHUB_SHA"]
+          assert manifest["code"]["working_tree_state"] == "clean"
+          assert manifest["code"]["uncommitted_paths"] == []
+          for key in ("GITHUB_PR_HEAD_SHA", "GITHUB_PR_BASE_SHA"):
+              expected = os.environ.get(key)
+              if expected:
+                  assert manifest["ci"][key] == expected
+
+          artifact = manifest["artifacts"]
+          assert len(artifact) == 1 and artifact[0]["path"] == "heston_benchmark.json"
+          report_bytes = (bundle / "heston_benchmark.json").read_bytes()
+          assert hashlib.sha256(report_bytes).hexdigest() == artifact[0]["sha256"]
+          print("Heston evidence bundle and all 16 call-level seeds verified")
+          PY
       - name: Upload Heston benchmark report
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-benchmark-python-${{ matrix.python-version }}
           path: /tmp/heston_benchmark.json
+      - name: Upload Heston benchmark evidence bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: heston-benchmark-evidence-python-${{ matrix.python-version }}
+          path: /tmp/heston_benchmark_evidence/
+          if-no-files-found: error
+          retention-days: 30
       - name: Run replicated Heston QE-M discretization study (CI smoke)
         run: |
           python scripts/run_heston_qem_replicated_convergence.py --paths 512 --pilot-paths 128 --replicates 3 --steps 4 8 16 --seed 20261208 --output /tmp/heston_qem_replicated_convergence.json
