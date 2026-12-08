@@ -1,6 +1,8 @@
 
 import json
 import math
+import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -506,3 +508,38 @@ def test_fourier_tolerance_refinement_reduces_reference_error():
     assert outcomes[-1][0] < 1e-8
     assert outcomes[-1][1] < outcomes[0][1]
 
+
+
+def test_replicated_qe_m_convergence_runner_reports_separate_error_sources(tmp_path):
+    output = tmp_path / "qem_convergence.json"
+    repository_root = Path(__file__).resolve().parents[1]
+    subprocess.run(
+        [
+            sys.executable,
+            "scripts/run_heston_qem_replicated_convergence.py",
+            "--paths", "256",
+            "--pilot-paths", "128",
+            "--replicates", "3",
+            "--steps", "4", "8",
+            "--seed", "12345",
+            "--output", str(output),
+        ],
+        cwd=repository_root,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert len(report["results"]) == 4
+    for row in report["results"]:
+        assert row["replicates"] == 3
+        assert np.isfinite(row["mean_bias_vs_reference"])
+        assert row["empirical_standard_error_of_mean_across_replications"] >= 0.0
+        assert row["within_run_standard_error_rms"] > 0.0
+        assert row["rmse_of_replication_estimates_vs_reference"] >= 0.0
+        assert abs(row["rmse_decomposition"]["identity_residual"]) < 1e-10
+        assert row["run_interval_reference_coverage_successes"] in range(4)
+        coverage_interval = row["run_interval_reference_coverage_wilson_95_interval"]
+        assert 0.0 <= coverage_interval[0] <= coverage_interval[1] <= 1.0
+        assert len(row["replications"]) == 3
+        assert len({rep["seed"] for rep in row["replications"]}) == 3
