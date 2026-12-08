@@ -543,3 +543,51 @@ def test_replicated_qe_m_convergence_runner_reports_separate_error_sources(tmp_p
         assert 0.0 <= coverage_interval[0] <= coverage_interval[1] <= 1.0
         assert len(row["replications"]) == 3
         assert len({rep["seed"] for rep in row["replications"]}) == 3
+
+
+
+def _run_heston_reference_generator(*args):
+    repository_root = Path(__file__).resolve().parents[1]
+    return subprocess.run(
+        [
+            sys.executable,
+            "scripts/generate_heston_fourier_reference.py",
+            *map(str, args),
+        ],
+        cwd=repository_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_heston_high_precision_reference_generator_check_mode():
+    result = _run_heston_reference_generator("--check")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "reference fixture is reproducible" in result.stdout.lower()
+
+
+def test_heston_high_precision_reference_generator_writes_valid_fixture(tmp_path):
+    output = tmp_path / "regenerated_reference.json"
+    result = _run_heston_reference_generator("--output", output)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    generated = json.loads(output.read_text(encoding="utf-8"))
+    committed = _load_heston_high_precision_reference()
+    assert generated.keys() == committed.keys()
+    assert [
+        case["case_id"] for case in generated["fourier_price_references"]
+    ] == [
+        case["case_id"] for case in committed["fourier_price_references"]
+    ]
+
+
+def test_heston_high_precision_reference_generator_detects_fixture_drift(tmp_path):
+    fixture_path = tmp_path / "tampered_reference.json"
+    fixture = _load_heston_high_precision_reference()
+    fixture["fourier_price_references"][0]["expected_call_price"] = "999.0"
+    fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+    result = _run_heston_reference_generator("--check", "--fixture", fixture_path)
+    assert result.returncode != 0
+    assert "mismatch" in (result.stdout + result.stderr).lower()
