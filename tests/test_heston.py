@@ -583,12 +583,8 @@ def test_heston_high_precision_reference_generator_writes_valid_fixture(tmp_path
 
     generated = json.loads(output.read_text(encoding="utf-8"))
     committed = _load_heston_high_precision_reference()
-    assert generated.keys() == committed.keys()
-    assert [
-        case["case_id"] for case in generated["fourier_price_references"]
-    ] == [
-        case["case_id"] for case in committed["fourier_price_references"]
-    ]
+    # Regeneration must preserve every numerical reference and all source metadata.
+    assert generated == committed
 
 
 @pytest.mark.skipif(
@@ -604,6 +600,27 @@ def test_heston_high_precision_reference_generator_detects_fixture_drift(tmp_pat
     result = _run_heston_reference_generator("--check", "--fixture", fixture_path)
     assert result.returncode != 0
     assert "mismatch" in (result.stdout + result.stderr).lower()
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_high_precision_reference_generator_detects_characteristic_function_drift(
+    tmp_path,
+):
+    fixture_path = tmp_path / "tampered_characteristic_function.json"
+    fixture = _load_heston_high_precision_reference()
+    fixture["characteristic_function_references"]["feller_satisfied"][0][
+        "expected_real"
+    ] = "999.0"
+    fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+    result = _run_heston_reference_generator("--check", "--fixture", fixture_path)
+
+    assert result.returncode != 0
+    assert "characteristic-function" in (result.stdout + result.stderr).lower()
+    assert "mismatch" in (result.stdout + result.stderr).lower()
+
 
 @pytest.mark.skipif(
     importlib.util.find_spec("mpmath") is None,
