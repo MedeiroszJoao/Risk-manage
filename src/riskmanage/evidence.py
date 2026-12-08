@@ -285,8 +285,8 @@ def write_run_manifest(
     payload = (
         json.dumps(_json_safe(manifest), indent=2, sort_keys=True, allow_nan=False) + "\n"
     ).encode()
-    destination = root / relative.name
-    temporary = root / (relative.name + ".tmp")
+    destination = root / "manifest.json"
+    temporary = root / "manifest.json.tmp"
     temporary.write_bytes(payload)
     temporary.replace(destination)
     digest = hashlib.sha256(payload).hexdigest()
