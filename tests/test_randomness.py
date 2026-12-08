@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from riskmanage.randomness import create_rng, spawn_rngs
+from riskmanage.randomness import create_rng, seed_manifest_metadata, spawn_rngs
 
 
 def test_same_seed_and_bit_generator_reproduce_sequence():
@@ -36,3 +36,15 @@ def test_spawned_streams_reject_nonpositive_count():
 def test_unknown_bit_generator_is_rejected():
     with pytest.raises(ValueError, match="Unsupported"):
         create_rng(1, bit_generator="UnknownGenerator")
+
+
+def test_seed_manifest_metadata_records_complete_seed_sequence_lineage():
+    seed = 20261124
+    metadata = seed_manifest_metadata(seed, bit_generator="PCG64")
+
+    assert metadata["seed"] == seed
+    assert metadata["seed_entropy"] == seed
+    assert metadata["bit_generator"] == "PCG64"
+    assert metadata["spawn_key"] == []
+    assert metadata["pool_size"] == 4
+    assert metadata["numpy_version"] == np.__version__

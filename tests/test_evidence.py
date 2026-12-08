@@ -146,3 +146,20 @@ def test_manifest_classifies_market_data_as_an_input_artifact(tmp_path: Path):
         item for item in manifest["artifacts"] if item["path"] == "market_data_input.csv"
     )
     assert market_input["role"] == "input"
+
+
+def test_manifest_records_pull_request_head_and_base_commits(tmp_path: Path, monkeypatch):
+    root = _bundle(tmp_path)
+    head_sha = "a" * 40
+    base_sha = "b" * 40
+    monkeypatch.setenv("GITHUB_PR_HEAD_SHA", head_sha)
+    monkeypatch.setenv("GITHUB_PR_BASE_SHA", base_sha)
+
+    manifest = build_run_manifest(
+        bundle_root=root,
+        experiment_id="case-pr-provenance",
+        command=["python", "run.py"],
+    )
+
+    assert manifest["ci"]["GITHUB_PR_HEAD_SHA"] == head_sha
+    assert manifest["ci"]["GITHUB_PR_BASE_SHA"] == base_sha
