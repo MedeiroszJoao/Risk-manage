@@ -31,6 +31,8 @@ _CI_ENV_ALLOWLIST = (
     "GITHUB_SHA",
     "GITHUB_REF",
     "GITHUB_EVENT_NAME",
+    "GITHUB_PR_HEAD_SHA",
+    "GITHUB_PR_BASE_SHA",
 )
 
 
@@ -249,7 +251,11 @@ def build_run_manifest(
         else None
     )
 
-    ci_values = {key: os.environ[key] for key in _CI_ENV_ALLOWLIST if key in os.environ}
+    ci_values = {
+        key: os.environ[key]
+        for key in _CI_ENV_ALLOWLIST
+        if os.environ.get(key)
+    }
     if ci_metadata:
         ci_values.update(_redact(ci_metadata))
 

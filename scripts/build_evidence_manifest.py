@@ -6,6 +6,7 @@ from pathlib import Path
 import shlex
 
 from riskmanage.evidence import build_run_manifest, write_run_manifest
+from riskmanage.randomness import seed_manifest_metadata
 
 
 def main() -> int:
@@ -17,6 +18,7 @@ def main() -> int:
     parser.add_argument("--command", required=True, help="original experiment command as shell text")
     parser.add_argument("--parameters", default="{}", help="JSON object with experiment parameters")
     parser.add_argument("--seed", type=int, default=None)
+    parser.add_argument("--bit-generator", default="PCG64")
     args = parser.parse_args()
 
     try:
@@ -33,11 +35,33 @@ def main() -> int:
         if isinstance(loaded, dict):
             data_provenance = loaded
 
+    observed_rng = data_provenance.get("rng_provenance")
+    if observed_rng is not None and not isinstance(observed_rng, dict):
+        parser.error("market_data_provenance.json rng_provenance must be a JSON object")
+
     seed_metadata = (
-        {"seed": args.seed, "bit_generator": "PCG64", "spawn_key": []}
+        seed_manifest_metadata(args.seed, bit_generator=args.bit_generator)
         if args.seed is not None
         else None
     )
+    if seed_metadata is not None and observed_rng is not None:
+        for field in (
+            "bit_generator",
+            "seed_entropy",
+            "spawn_key",
+            "pool_size",
+            "numpy_version",
+        ):
+            if observed_rng.get(field) != seed_metadata[field]:
+                parser.error(
+                    f"run RNG provenance mismatch for {field}: "
+                    "the manifest seed/BitGenerator do not match market_data_provenance.json"
+                )
+        seed_metadata = {**observed_rng, "seed": seed_metadata["seed"]}
+    elif seed_metadata is None and observed_rng is not None:
+        seed_metadata = dict(observed_rng)
+        if "seed" not in seed_metadata and isinstance(data_provenance.get("seed"), int):
+            seed_metadata["seed"] = data_provenance["seed"]
     manifest = build_run_manifest(
         bundle_root=args.bundle_dir,
         experiment_id=args.experiment_id,

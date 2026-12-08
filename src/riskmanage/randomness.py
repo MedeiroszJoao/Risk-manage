@@ -55,6 +55,16 @@ def create_rng(
     return generator, _seed_metadata(sequence, bit_generator)
 
 
+def seed_manifest_metadata(
+    seed: int | Sequence[int],
+    *,
+    bit_generator: str = "PCG64",
+) -> dict[str, Any]:
+    """Return complete root-seed lineage for an experiment evidence manifest."""
+    _, metadata = create_rng(seed, bit_generator=bit_generator)
+    return {"seed": _entropy_value(seed), **metadata}
+
+
 def spawn_rngs(
     seed: int | Sequence[int],
     *,

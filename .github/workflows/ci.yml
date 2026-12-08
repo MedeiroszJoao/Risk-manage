@@ -39,9 +39,33 @@ jobs:
       - name: Run deterministic case
         run: python scripts/run_case.py --synthetic --seed 20261124 --observations 1800
       - name: Build and verify deterministic evidence bundle
+        env:
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           python scripts/build_evidence_manifest.py --bundle-dir reports/generated --experiment-id frtb-ima-synthetic-case --seed 20261124 --parameters '{"synthetic": true, "observations": 1800}' --command 'python scripts/run_case.py --synthetic --seed 20261124 --observations 1800'
           python scripts/verify_evidence.py reports/generated/manifest.json
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(Path("reports/generated/manifest.json").read_text(encoding="utf-8"))
+          rng = manifest["rng"]
+          required = {"seed", "seed_entropy", "bit_generator", "spawn_key", "pool_size", "numpy_version"}
+          assert required.issubset(rng), f"missing RNG provenance: {sorted(required - set(rng))}"
+          recorded_rng = manifest["data_provenance"]["rng_provenance"]
+          for key in ("bit_generator", "seed_entropy", "spawn_key", "pool_size", "numpy_version"):
+              assert rng[key] == recorded_rng[key], f"manifest/data RNG mismatch: {key}"
+          assert manifest["code"]["working_tree_state"] == "clean"
+          assert manifest["code"]["uncommitted_paths"] == []
+          assert manifest["code"]["git_commit"] == manifest["ci"]["GITHUB_SHA"]
+          for key in ("GITHUB_PR_HEAD_SHA", "GITHUB_PR_BASE_SHA"):
+              expected = os.environ.get(key)
+              if expected:
+                  assert manifest["ci"][key] == expected
+          print("Evidence manifest provenance assertions passed")
+          PY
       - name: Upload deterministic evidence bundle
         uses: actions/upload-artifact@v4
         with:

@@ -60,7 +60,7 @@ replication_rngs, replication_metadata = spawn_rngs(
 )
 ~~~
 
-Record the root entropy/seed, BitGenerator algorithm, NumPy version, SeedSequence pool size, spawn keys and replication identifiers. Child streams are designed to be independent with very high probability; this is not a mathematical proof that every realized finite sample has zero correlation.
+Record the root entropy/seed, BitGenerator algorithm, NumPy version, SeedSequence pool size, spawn keys and replication identifiers. NumPy's default SeedSequence uses a 128-bit pool. Its documented birthday-bound estimate for an accidental pool collision is approximately n² × 2⁻¹²⁸ for n derived streams; for one million streams (about 2²⁰), this is approximately 2⁻⁸⁸. This is an estimate for collisions in the hashed seed pool, not a proof of zero correlation in finite output samples or a cryptographic security guarantee. Child streams are designed to be independent with very high probability; this is not a mathematical proof that every realized finite sample has zero correlation.
 
 The same integer seed reproduces the same sequence for the same implementation, algorithm and compatible library version. It does not promise sequence identity across NumPy versions, languages, PRNG implementations or every distribution sampler. Store generated random inputs or an explicit BitGenerator state when exact continuation from the middle of a simulation is required. Tests of statistical output must assess the estimator and its uncertainty; a passing PRNG test suite is not proof that a model is correct.
 
@@ -103,7 +103,7 @@ N-PORT is a registered fund holdings disclosure, not a bank trading book, transa
 
 ## Primary technical references
 
-- NumPy parallel random generation: https://numpy.org/doc/stable/reference/random/parallel.html
+- NumPy parallel random generation and SeedSequence collision estimate: https://numpy.org/doc/stable/reference/random/parallel.html
 - uv project lock and sync: https://docs.astral.sh/uv/concepts/projects/sync/
 - uv in GitHub Actions: https://docs.astral.sh/uv/guides/integration/github/
 - SEC Form N-PORT Data Sets: https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets

@@ -48,3 +48,15 @@ def test_seed_manifest_metadata_records_complete_seed_sequence_lineage():
     assert metadata["spawn_key"] == []
     assert metadata["pool_size"] == 4
     assert metadata["numpy_version"] == np.__version__
+
+
+def test_synthetic_market_fixture_exports_its_rng_provenance():
+    from riskmanage.fixtures import build_synthetic_market_data
+
+    frame = build_synthetic_market_data(n=300, seed=20261124)
+
+    assert frame.attrs["rng_provenance"] == {
+        key: value
+        for key, value in seed_manifest_metadata(20261124).items()
+        if key != "seed"
+    }
