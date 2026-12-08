@@ -20,8 +20,8 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install pinned uv
@@ -67,7 +67,7 @@ jobs:
           print("Evidence manifest provenance assertions passed")
           PY
       - name: Upload deterministic evidence bundle
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: deterministic-evidence-bundle-py${{ matrix.python-version }}
           path: reports/generated/
@@ -78,7 +78,7 @@ jobs:
           python scripts/run_heston_benchmark.py --paths 4000 --steps 32 --pilot-paths 512 --output /tmp/heston_benchmark.json
           python -m json.tool /tmp/heston_benchmark.json > /dev/null
       - name: Upload Heston benchmark report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-benchmark-python-${{ matrix.python-version }}
           path: /tmp/heston_benchmark.json
@@ -87,7 +87,7 @@ jobs:
           python scripts/run_heston_qem_replicated_convergence.py --paths 512 --pilot-paths 128 --replicates 3 --steps 4 8 16 --seed 20261208 --output /tmp/heston_qem_replicated_convergence.json
           python -m json.tool /tmp/heston_qem_replicated_convergence.json > /dev/null
       - name: Upload replicated QE-M convergence report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-qem-replicated-convergence-python-${{ matrix.python-version }}
           path: /tmp/heston_qem_replicated_convergence.json
@@ -96,7 +96,7 @@ jobs:
           python scripts/run_heston_calibration.py --objective mid --starts 2 --max-nfev 40 --output /tmp/heston_calibration.json
           python -m json.tool /tmp/heston_calibration.json > /dev/null
       - name: Upload Heston calibration report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-calibration-python-${{ matrix.python-version }}
           path: /tmp/heston_calibration.json
@@ -105,7 +105,7 @@ jobs:
           python scripts/run_heston_greeks.py --paths 5000 --steps 32 --output /tmp/heston_greeks.json
           python -m json.tool /tmp/heston_greeks.json > /dev/null
       - name: Upload Heston Greeks report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-greeks-python-${{ matrix.python-version }}
           path: /tmp/heston_greeks.json
@@ -114,7 +114,7 @@ jobs:
           python scripts/run_heston_delta_hedging.py --paths 500 --steps 6 --cost-bps 2 --output /tmp/heston_delta_hedging.json
           python -m json.tool /tmp/heston_delta_hedging.json > /dev/null
       - name: Upload Heston delta-hedging report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-delta-hedging-python-${{ matrix.python-version }}
           path: /tmp/heston_delta_hedging.json
@@ -123,7 +123,7 @@ jobs:
           python scripts/run_heston_qmc_benchmark.py --sobol-power 7 --scrambles 4 --steps 16 --output /tmp/heston_qmc_benchmark.json
           python -m json.tool /tmp/heston_qmc_benchmark.json > /dev/null
       - name: Upload Heston randomized QMC report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-rqmc-python-${{ matrix.python-version }}
           path: /tmp/heston_qmc_benchmark.json
@@ -132,7 +132,7 @@ jobs:
           python scripts/run_heston_uncertainty.py --replicates 3 --profile-points 3 --starts 1 --max-nfev 80 --bootstrap-max-nfev 80 --output /tmp/heston_parameter_uncertainty.json
           python -m json.tool /tmp/heston_parameter_uncertainty.json > /dev/null
       - name: Upload Heston uncertainty report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-parameter-uncertainty-python-${{ matrix.python-version }}
           path: /tmp/heston_parameter_uncertainty.json
@@ -141,7 +141,7 @@ jobs:
           python scripts/run_heston_hedge_uncertainty.py --bootstrap-replicates 3 --paths 150 --steps 3 --confidence 0.90 --output /tmp/heston_hedge_parameter_uncertainty.json
           python -m json.tool /tmp/heston_hedge_parameter_uncertainty.json > /dev/null
       - name: Upload Heston hedge parameter-uncertainty report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-hedge-uncertainty-python-${{ matrix.python-version }}
           path: /tmp/heston_hedge_parameter_uncertainty.json
@@ -150,7 +150,7 @@ jobs:
           python scripts/run_heston_nested_hedge_risk.py --bootstrap-replicates 3 --scenario-replicates 2 --paths 120 --steps 2 --confidence 0.90 --output /tmp/heston_nested_hedge_risk.json
           python -m json.tool /tmp/heston_nested_hedge_risk.json > /dev/null
       - name: Upload crossed Heston hedge-risk decomposition
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-nested-hedge-risk-python-${{ matrix.python-version }}
           path: /tmp/heston_nested_hedge_risk.json
@@ -159,7 +159,7 @@ jobs:
           python scripts/run_heston_hedge_evt.py --paths 500 --steps 6 --cost-bps 2 --confidence-levels 0.975 --thresholds 0.90 0.95 --min-exceedances 20 --bootstrap 2 --full-sample-bootstrap 2 --output /tmp/heston_hedge_evt.json
           python -m json.tool /tmp/heston_hedge_evt.json > /dev/null
       - name: Upload Heston hedge EVT report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-hedge-evt-python-${{ matrix.python-version }}
           path: /tmp/heston_hedge_evt.json
