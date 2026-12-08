@@ -178,7 +178,7 @@ def test_nport_manifest_hashes_original_archive_and_preserves_publication_metada
 ):
     import hashlib
 
-    archive = tmp_path / "nport_2026q2.zip"
+    archive = tmp_path / "nport_2026q3.zip"
     with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
         for table in sorted(nport_dataset.glob("*.tsv")):
             zipped.write(table, arcname=table.name)
@@ -186,14 +186,14 @@ def test_nport_manifest_hashes_original_archive_and_preserves_publication_metada
         nport_dataset,
         ACCESSION,
         source_archive=archive,
-        source_url="https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q2_nport.zip",
-        dataset_release="2026q2",
+        source_url="https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q3_nport.zip",
+        dataset_release="2026q3",
     )
 
     assert len(positions) == 3
     assert manifest["source_archive"]["filename"] == archive.name
     assert manifest["source_archive"]["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
-    assert manifest["source_archive"]["dataset_release"] == "2026q2"
+    assert manifest["source_archive"]["dataset_release"] == "2026q3"
     assert manifest["source_archive"]["verified_table_members"]["submission"]["member"] == "SUBMISSION.tsv"
     assert manifest["source_archive"]["verified_table_members"]["submission"]["sha256"] == hashlib.sha256(
         (nport_dataset / "SUBMISSION.tsv").read_bytes()
