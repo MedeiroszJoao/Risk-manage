@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 from pathlib import Path
+import zipfile
 
 import pytest
 
@@ -178,7 +179,9 @@ def test_nport_manifest_hashes_original_archive_and_preserves_publication_metada
     import hashlib
 
     archive = tmp_path / "nport_2026q2.zip"
-    archive.write_bytes(b"quarterly-sec-nport-archive-fixture")
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
+        for table in sorted(nport_dataset.glob("*.tsv")):
+            zipped.write(table, arcname=table.name)
     positions, manifest = parse_nport_dataset(
         nport_dataset,
         ACCESSION,
@@ -192,7 +195,11 @@ def test_nport_manifest_hashes_original_archive_and_preserves_publication_metada
     assert manifest["source_archive"]["filename"] == archive.name
     assert manifest["source_archive"]["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
     assert manifest["source_archive"]["dataset_release"] == "2026q2"
-    assert manifest["source_archive"]["dataset_published_at"] == "2026-09-30T12:00:00Z"
+    assert manifest["source_archive"]["verified_table_members"]["submission"]["member"] == "SUBMISSION.tsv"
+    assert manifest["source_archive"]["verified_table_members"]["submission"]["sha256"] == hashlib.sha256(
+        (nport_dataset / "SUBMISSION.tsv").read_bytes()
+    ).hexdigest()
+    assert manifest["source_archive"]["dataset_published_at"] is None
     assert manifest["filing_date"] == "2026-08-25"
     assert manifest["report_date"] == "2026-06-30"
     assert manifest["acceptance_datetime"] is None
@@ -220,3 +227,26 @@ def test_nport_archive_path_must_exist(nport_dataset: Path, tmp_path: Path):
             ACCESSION,
             source_archive=tmp_path / "missing.zip",
         )
+
+
+def test_nport_rejects_extracted_table_not_matching_source_archive(
+    nport_dataset: Path, tmp_path: Path
+):
+    archive = tmp_path / "mismatched_nport.zip"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
+        for table in sorted(nport_dataset.glob("*.tsv")):
+            payload = table.read_bytes()
+            if table.name == "SUBMISSION.tsv":
+                payload = payload.replace(b"2026-08-25", b"2026-08-26")
+            zipped.writestr(table.name, payload)
+
+    with pytest.raises(ValueError, match="does not match source archive member"):
+        parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
+
+
+def test_nport_rejects_invalid_source_archive(nport_dataset: Path, tmp_path: Path):
+    archive = tmp_path / "not_a_zip.zip"
+    archive.write_bytes(b"not a zip archive")
+
+    with pytest.raises(ValueError, match="not a valid ZIP"):
+        parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
