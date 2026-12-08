@@ -1,5 +1,7 @@
 
+import json
 import math
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -398,3 +400,109 @@ def test_heston_batch_rejects_mixed_boolean_and_numeric_strikes():
 def test_heston_characteristic_function_rejects_mixed_boolean_frequency():
     with pytest.raises(ValueError, match="boolean"):
         heston_characteristic_function([True, 0.5, 1.0], 1.0, baseline())
+
+def _load_heston_high_precision_reference():
+    reference_path = (
+        Path(__file__).parent / "fixtures" / "heston_fourier_reference.json"
+    )
+    return json.loads(reference_path.read_text(encoding="utf-8"))
+
+
+def test_characteristic_function_matches_independent_riccati_ode_reference():
+    reference = _load_heston_high_precision_reference()
+    for parameter_name, parameter_values in reference["parameter_sets"].items():
+        params = HestonParameters(**parameter_values)
+        for observation in reference["characteristic_function_references"][parameter_name]:
+            frequency = complex(
+                float(observation["frequency_real"]),
+                float(observation["frequency_imag"]),
+            )
+            expected = complex(
+                float(observation["expected_real"]),
+                float(observation["expected_imag"]),
+            )
+            actual = heston_characteristic_function(
+                frequency,
+                reference["characteristic_function_maturity_years"],
+                params,
+            )
+            assert actual == pytest.approx(expected, rel=2e-10, abs=2e-12), (
+                parameter_name, frequency
+            )
+
+
+def test_characteristic_function_is_continuous_on_real_and_lewis_contours():
+    reference = _load_heston_high_precision_reference()
+    frequencies = np.linspace(0.0, 30.0, 3_001)
+    for parameter_name, parameter_values in reference["parameter_sets"].items():
+        params = HestonParameters(**parameter_values)
+        for imaginary_shift in (0.0, -0.5):
+            values = heston_characteristic_function(
+                frequencies + 1j * imaginary_shift,
+                reference["characteristic_function_maturity_years"],
+                params,
+            )
+            assert np.isfinite(values.real).all()
+            assert np.isfinite(values.imag).all()
+            normalized_adjacent_changes = (
+                np.abs(np.diff(values)) / (1.0 + np.abs(values[:-1]))
+            )
+            assert float(np.max(normalized_adjacent_changes)) < 0.05, (
+                parameter_name, imaginary_shift,
+                float(np.max(normalized_adjacent_changes)),
+            )
+
+
+def test_fourier_price_matches_high_precision_reference_cases():
+    reference = _load_heston_high_precision_reference()
+    for case in reference["fourier_price_references"]:
+        params = HestonParameters(
+            **reference["parameter_sets"][case["parameter_set"]]
+        )
+        result = heston_price_fourier(
+            float(case["strike"]),
+            float(case["maturity_years"]),
+            params,
+            "call",
+            epsabs=1e-10,
+            epsrel=1e-10,
+            limit=500,
+        )
+        expected = float(case["expected_call_price"])
+        assert result["price"] == pytest.approx(
+            expected, rel=1e-9, abs=1e-8
+        ), case["case_id"]
+        assert np.isfinite(result["quadrature_error_estimate"])
+        assert result["quadrature_error_estimate"] >= 0.0
+
+
+def test_fourier_tolerance_refinement_reduces_reference_error():
+    reference = _load_heston_high_precision_reference()
+    case = next(
+        row for row in reference["fourier_price_references"]
+        if row["case_id"] == "baseline_atm_short"
+    )
+    params = HestonParameters(**reference["parameter_sets"][case["parameter_set"]])
+    expected = float(case["expected_call_price"])
+    outcomes = []
+    for tolerance in (1e-6, 1e-8, 1e-10):
+        result = heston_price_fourier(
+            float(case["strike"]),
+            float(case["maturity_years"]),
+            params,
+            "call",
+            epsabs=tolerance,
+            epsrel=tolerance,
+            limit=500,
+        )
+        outcomes.append(
+            (
+                abs(result["price"] - expected),
+                result["quadrature_error_estimate"],
+            )
+        )
+
+    assert outcomes[-1][0] < outcomes[0][0]
+    assert outcomes[-1][0] < 1e-8
+    assert outcomes[-1][1] < outcomes[0][1]
+
