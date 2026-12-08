@@ -55,10 +55,11 @@ def create_experiment_bundle(
 
 The mapping keys in `artifact_sources` are destination paths relative to the bundle root; values are existing source files. Artifact roles default to `output`. The helper must:
 
-- Create the bundle directory if it does not exist.
-- Reject absolute paths, traversal, backslash separators, manifest-reserved paths, missing/non-regular source files and symlink sources or destinations.
+- Require the final bundle path not to exist; create its parent directory as needed.
+- Validate all sources and destination paths before copying. Reject absolute paths, traversal, backslash separators, manifest-reserved paths, missing/non-regular source files and symlinks in any source path component.
 - Reject invalid roles and role declarations for unknown destination paths.
-- Copy artifact bytes without modifying the source; allow the source to already be the exact destination file without self-copy.
+- Stage copies and the manifest in a temporary sibling directory, then atomically rename the completed directory to the requested bundle path. On any exception, remove the staging directory and leave the final bundle path absent.
+- Copy artifact bytes without modifying source files. Because the destination bundle must be new, source/destination aliasing is rejected rather than handled as a special case.
 - Reuse `build_run_manifest` and `write_run_manifest` from `riskmanage.evidence`; do not create a second manifest format.
 - Return the resulting `manifest.json` path. The existing verifier remains the authority for closed-bundle verification.
 
@@ -91,7 +92,8 @@ Upload the bundle as a separate matrix artifact. Keep the existing report artifa
 Add focused tests for the shared helper and seed schedule:
 
 - A source report is copied byte-for-byte, the manifest lists its declared path and role, and the resulting bundle verifies.
-- Unsafe destination paths, missing sources, symlink sources, invalid roles and unknown role-map keys fail closed.
+- Unsafe destination paths, missing sources, symlink path components, invalid roles and unknown role-map keys fail closed.
+- An injected copy failure removes the temporary staging directory and does not publish a partial final bundle.
 - The benchmark seed schedule returns exactly six pricing seeds and ten convergence seeds using the existing formulas.
 - The benchmark report's row-level seeds correspond to the top-level seed schedule.
 - CI runs the bundle creation and verification under both supported Python versions.
