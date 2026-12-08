@@ -156,7 +156,7 @@ This is an implementation audit, not legal advice, a supervisory interpretation,
 - **Code:** `src/riskmanage/validation.py::backtest_var`
 - **Current behaviour:** the code uses `>12` at 99% and `>30` at 97.5%.
 - **Text:** MAR32.19 says "more than 12 exceptions" at 99% or "30 exceptions" at 97.5%, without repeating "more than" in the second limb.
-- **External interpretative evidence:** the South African Prudential Authority's August 2024 consultation report records an industry objection to draft wording "equal or higher than" and notes that Basel MAR32.19 uses "more than 12 ... or 30 exceptions"; the Authority responded that the draft was amended to remove "equal or". This supports a strict-boundary reading in that jurisdiction. It is not a binding interpretation for every jurisdiction.
+- **External interpretative evidence:** the South African Prudential Authority's August 2024 consultation report records an industry objection to draft wording "equal or higher than" and notes that Basel MAR32.19 uses "more than 12 ... or 30 exceptions"; the Authority responded that the draft was amended to remove "equal or". More decisively for that jurisdiction, the final *Prudential Standard on Market Risk*, effective 1 July 2025, states that the desk falls to the standardised approach when the exception count is "higher than" 30 at 97.5%. This confirms a strict >30 threshold in South Africa; it does not determine the interpretation in every jurisdiction.
 - **Project convention:** retain `>30` unless the applicable local supervisory interpretation directs otherwise. Do not silently switch to `>=30` on the assumption that "30 exceptions" is universally a minimum inclusive threshold.
 - **Acceptance tests:** pin the adopted convention at 29, 30 and 31 exceptions at 97.5%; preserve the separate 12/13 boundary for 99%. Keep all outputs explicitly HPL-only until APL is implemented.
 
@@ -241,6 +241,7 @@ All sources below were retrieved from the current Basel Framework pages on 2026-
 - [MAR31 — Internal models approach: model requirements](https://www.bis.org/committees/bcbs/basel-framework/standard/mar/31/inforce/2023-01-01/published/2020-06-05)
 - [MAR32 — Internal models approach: backtesting and P&L attribution test requirements](https://www.bis.org/committees/bcbs/basel-framework/standard/mar/32/inforce/2023-01-01/published/2020-03-27)
 - South African Prudential Authority, *Consultation Report: Prudential Standard: Market Risk* (August 2024), comment 55 and response on the MAR32.19 threshold wording: https://www.resbank.co.za/content/dam/sarb/publications/prudential-authority/pa-public-awareness/covid-19-response/2025/prudential-comms-9-of-2025/Market%20Risk%20Consultation%20Report%20-%2015%20Nov%202024.pdf
+- South African Prudential Authority, *Prudential Standard on Market Risk* (commenced 1 July 2025), paragraph 11.11.4(d)(ii): "higher than ... 30 exceptions at the 97.5th percentile": https://www.resbank.co.za/content/dam/sarb/publications/prudential-authority/pa-public-awareness/covid-19-response/2025/prudential-comms-9-of-2025/Prudential%20Standard%20on%20Market%20Risk%20-%201%20July%202025.pdf
 - [MAR33 — Internal models approach: capital requirements calculation](https://www.bis.org/committees/bcbs/basel-framework/standard/mar/33/inforce/2023-01-01/published/2020-06-05)
 
 ### Key MAR33 FAQ interpretation points used
