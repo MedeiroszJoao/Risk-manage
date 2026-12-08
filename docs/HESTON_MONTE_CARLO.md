@@ -679,3 +679,25 @@ The JSON report compares Brownian-bridge RQMC, standard-order RQMC and antitheti
 ## Parameter uncertainty extension
 
 The cross-sectional calibration point estimate is now complemented by parametric quote bootstrap, profile likelihood and propagation into prices/Deltas. See [HESTON_UNCERTAINTY.md](HESTON_UNCERTAINTY.md) for the quote-noise model, bootstrap equations, nuisance-parameter profiling, uncertainty bands and limits.
+
+
+## Independent high-precision reference regeneration
+
+The committed 50-decimal-digit characteristic-function and Lewis price fixture can be regenerated using a reference-only implementation. It is deliberately separate from the production Heston pricing code: characteristic-function samples are obtained from an affine Riccati ODE, while Lewis prices use a separately implemented closed-form characteristic function and split-interval quadrature.
+
+Install the optional reference dependency and run the deterministic check:
+
+```bash
+python -m pip install -e ".[reference]"
+python scripts/generate_heston_fourier_reference.py --check
+```
+
+To write a regenerated fixture without overwriting the committed source:
+
+```bash
+python scripts/generate_heston_fourier_reference.py --output /tmp/heston_fourier_reference.json
+```
+
+The generator requires exactly `mpmath==1.3.0`, works at 50 decimal digits, reads JSON decimal tokens as strings to avoid binary-float contamination, and serializes reference values to 45 significant digits. The Lewis integral is evaluated with split intervals through 320; the 160-versus-320 cutoff difference is independently regenerated and checked. The `reference` extra is optional and does not add arbitrary-precision arithmetic to runtime dependencies. The fixture's regime labels are also checked against the CIR Feller condition: equality, `2κθ = ξ²`, is classified as satisfied (`2κθ ≥ ξ²`).
+
+This fixture is numerical reference evidence, not a market calibration, empirical validation, production pricing implementation, or proof of global analytic properties of the production characteristic function. The check establishes reproducibility under the pinned numerical method and dependency version; it does not establish model suitability.
