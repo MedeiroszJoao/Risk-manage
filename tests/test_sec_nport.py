@@ -23,8 +23,8 @@ def _write_table(path: Path, headers: list[str], rows: list[list[str]]) -> None:
 def nport_dataset(tmp_path: Path) -> Path:
     _write_table(
         tmp_path / "SUBMISSION.tsv",
-        ["ACCESSION_NUMBER", "FILING_DATE", "REPORT_DATE"],
-        [[ACCESSION_COMPACT, "2026-08-25", "2026-06-30"]],
+        ["ACCESSION_NUMBER", "FILING_DATE", "REPORT_DATE", "SUB_TYPE"],
+        [[ACCESSION_COMPACT, "2026-08-25", "2026-06-30", "NPORT-P"]],
     )
     _write_table(
         tmp_path / "REGISTRANT.tsv",
@@ -86,6 +86,10 @@ def test_parse_official_sec_nport_filing_subset_without_rescaling_percentage(
     assert manifest["registrant_name"] == "iShares Trust"
     assert manifest["series_name"] == "iShares Core S&P 500 ETF"
     assert manifest["report_date"] == "2026-06-30"
+    assert manifest["submission_type"] == "NPORT-P"
+    assert manifest["amendment_status"] == "original"
+    assert manifest["acceptance_datetime"] is None
+    assert manifest["public_availability_timestamp"] is None
 
     first = positions[0]
     assert first["cusip"] == "12504L109"
@@ -166,3 +170,53 @@ def test_nport_short_payoff_is_signed_negative(nport_dataset: Path):
     positions, _ = parse_nport_dataset(nport_dataset, ACCESSION)
     assert positions[0]["position_direction"] == "short"
     assert positions[0]["signed_currency_value"] == "-542466803.49000000"
+
+
+def test_nport_manifest_hashes_original_archive_and_preserves_publication_metadata(
+    nport_dataset: Path, tmp_path: Path
+):
+    import hashlib
+
+    archive = tmp_path / "nport_2026q2.zip"
+    archive.write_bytes(b"quarterly-sec-nport-archive-fixture")
+    positions, manifest = parse_nport_dataset(
+        nport_dataset,
+        ACCESSION,
+        source_archive=archive,
+        source_url="https://www.sec.gov/files/dera/data/nport_2026q2.zip",
+        dataset_release="2026q2",
+        dataset_published_at="2026-09-30T12:00:00Z",
+    )
+
+    assert len(positions) == 3
+    assert manifest["source_archive"]["filename"] == archive.name
+    assert manifest["source_archive"]["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+    assert manifest["source_archive"]["dataset_release"] == "2026q2"
+    assert manifest["source_archive"]["dataset_published_at"] == "2026-09-30T12:00:00Z"
+    assert manifest["filing_date"] == "2026-08-25"
+    assert manifest["report_date"] == "2026-06-30"
+    assert manifest["acceptance_datetime"] is None
+    assert "not included" in manifest["availability_metadata_note"].lower()
+
+
+def test_nport_manifest_identifies_amendment_without_overwriting_original(
+    nport_dataset: Path,
+):
+    submission = nport_dataset / "SUBMISSION.tsv"
+    content = submission.read_text(encoding="utf-8")
+    submission.write_text(content.replace("NPORT-P", "NPORT-P/A"), encoding="utf-8")
+
+    _, manifest = parse_nport_dataset(nport_dataset, ACCESSION)
+
+    assert manifest["submission_type"] == "NPORT-P/A"
+    assert manifest["amendment_status"] == "amendment"
+    assert manifest["accession_digits"] == ACCESSION_COMPACT
+
+
+def test_nport_archive_path_must_exist(nport_dataset: Path, tmp_path: Path):
+    with pytest.raises(FileNotFoundError):
+        parse_nport_dataset(
+            nport_dataset,
+            ACCESSION,
+            source_archive=tmp_path / "missing.zip",
+        )

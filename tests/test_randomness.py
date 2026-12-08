@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from riskmanage.randomness import create_rng, spawn_rngs
+
+
+def test_same_seed_and_bit_generator_reproduce_sequence():
+    first, first_meta = create_rng(20261208, bit_generator="PCG64")
+    second, second_meta = create_rng(20261208, bit_generator="PCG64")
+
+    np.testing.assert_array_equal(first.standard_normal(32), second.standard_normal(32))
+    assert first_meta == second_meta
+    assert first_meta["bit_generator"] == "PCG64"
+
+
+def test_spawned_streams_are_distinct_and_reproducible_by_spawn_key():
+    streams_a, metadata_a = spawn_rngs(12345, n_streams=4, bit_generator="PCG64")
+    streams_b, metadata_b = spawn_rngs(12345, n_streams=4, bit_generator="PCG64")
+
+    assert metadata_a == metadata_b
+    assert [item["spawn_key"] for item in metadata_a["streams"]] == [[0], [1], [2], [3]]
+    draws_a = [rng.integers(0, 2**31, size=64) for rng in streams_a]
+    draws_b = [rng.integers(0, 2**31, size=64) for rng in streams_b]
+    for left, right in zip(draws_a, draws_b, strict=True):
+        np.testing.assert_array_equal(left, right)
+    assert len({tuple(values[:8]) for values in draws_a}) == 4
+
+
+def test_spawned_streams_reject_nonpositive_count():
+    with pytest.raises(ValueError, match="positive"):
+        spawn_rngs(1, n_streams=0)
+
+
+def test_unknown_bit_generator_is_rejected():
+    with pytest.raises(ValueError, match="Unsupported"):
+        create_rng(1, bit_generator="UnknownGenerator")
