@@ -51,6 +51,15 @@ jobs:
         with:
           name: heston-benchmark-python-${{ matrix.python-version }}
           path: /tmp/heston_benchmark.json
+      - name: Run replicated Heston QE-M discretization study (CI smoke)
+        run: |
+          python scripts/run_heston_qem_replicated_convergence.py --paths 512 --pilot-paths 128 --replicates 3 --steps 4 8 16 --seed 20261208 --output /tmp/heston_qem_replicated_convergence.json
+          python -m json.tool /tmp/heston_qem_replicated_convergence.json > /dev/null
+      - name: Upload replicated QE-M convergence report
+        uses: actions/upload-artifact@v4
+        with:
+          name: heston-qem-replicated-convergence-python-${{ matrix.python-version }}
+          path: /tmp/heston_qem_replicated_convergence.json
       - name: Run Heston calibration recovery
         run: |
           python scripts/run_heston_calibration.py --objective mid --starts 2 --max-nfev 40 --output /tmp/heston_calibration.json
