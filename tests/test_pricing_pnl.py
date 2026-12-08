@@ -233,6 +233,13 @@ def test_joint_liquidity_horizon_pnl_rejects_unmapped_instruments():
 
 def test_direct_ten_day_liquidity_horizon_revalues_overlapping_static_windows():
     data = build_synthetic_market_data(300, seed=20261127)
+    # Force a controlled ATM path with a material joint spot/volatility shock.
+    # A deep-ITM, nearly linear call does not reliably distinguish the two
+    # maturity conventions this test is intended to compare.
+    data.loc[:10, "sp500"] = np.linspace(100.0, 125.0, 11)
+    data.loc[:10, "vix"] = np.linspace(20.0, 55.0, 11)
+    data.loc[11:, "sp500"] = 125.0
+    data.loc[11:, "vix"] = 55.0
     positions = [
         Position(
             "Equity Options",
