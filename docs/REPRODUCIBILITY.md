@@ -41,7 +41,7 @@ python scripts/build_evidence_manifest.py \
 python scripts/verify_evidence.py reports/generated/manifest.json
 ~~~
 
-Each manifest records a schema version, experiment identifier, sanitized command, parameters, RNG lineage, Git commit and dirty state, Python/platform/package versions, allow-listed CI metadata, data provenance, and SHA-256 plus byte size for every declared artifact. **manifest.sha256** is a detached checksum for the manifest itself.
+Each manifest records a schema version, experiment identifier, sanitized command, parameters, RNG lineage, Git commit and dirty state (including uncommitted relative paths when available), Python/platform/package versions, allow-listed CI metadata, data provenance, and SHA-256 plus byte size for every declared artifact. **manifest.sha256** is a detached checksum for the manifest itself.
 
 Artifacts use bundle-relative POSIX paths. Absolute paths, traversal, symlinks, duplicate entries, missing files and modified files are rejected. Credentials and secret-like command arguments or metadata keys are redacted. The verifier exits non-zero on an invalid bundle.
 

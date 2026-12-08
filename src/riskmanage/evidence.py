@@ -243,6 +243,11 @@ def build_run_manifest(
     commit = _git_value(repository, "rev-parse", "HEAD")
     dirty_result = _git_value(repository, "status", "--porcelain", "--untracked-files=all")
     dirty_state = "unavailable" if dirty_result is None else ("dirty" if dirty_result else "clean")
+    uncommitted_paths = (
+        [line[3:] for line in dirty_result.splitlines() if len(line) >= 4]
+        if dirty_result is not None
+        else None
+    )
 
     ci_values = {key: os.environ[key] for key in _CI_ENV_ALLOWLIST if key in os.environ}
     if ci_metadata:
@@ -259,6 +264,7 @@ def build_run_manifest(
         "code": {
             "git_commit": commit,
             "working_tree_state": dirty_state,
+            "uncommitted_paths": uncommitted_paths,
         },
         "command": _sanitize_command(command),
         "parameters": _redact(parameters or {}),
