@@ -315,3 +315,17 @@ def test_liquidity_adjusted_es_validates_direct_ten_day_joint_horizon_contract()
             joint_horizon_losses=correct_length,
             joint_horizon_metadata={"observation_horizon_days": 5},
         )
+
+
+
+def test_rolling_historical_var_preserves_datetime_series_index():
+    dates = pd.date_range("2025-01-01", periods=300, freq="B")
+    losses = pd.Series(np.arange(1.0, 301.0), index=dates)
+
+    forecast = rolling_historical_var(losses, window=50, confidence=0.95)
+
+    assert forecast.index.equals(dates)
+    assert forecast.iloc[:50].isna().all()
+    assert forecast.iloc[50] == pytest.approx(
+        np.quantile(losses.iloc[:50], 0.95, method=EMPIRICAL_QUANTILE_METHOD)
+    )
