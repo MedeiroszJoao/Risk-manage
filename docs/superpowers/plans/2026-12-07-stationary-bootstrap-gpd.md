@@ -21,9 +21,9 @@
 
 ## Review Focus
 
-1. **Circular-boundary behavior:** a continuation from index (N-1) must wrap to index (0), not terminate or bias the series ends.
-2. **Mean block length one:** every observation must be an independent restart when (L=1).
-3. **Long blocks:** (L=N) is admissible but must not index outside the sample.
+1. **Circular-boundary behavior:** a continuation from index N−1 must wrap to index 0, not terminate or bias the series ends.
+2. **Mean block length one:** every observation must be an independent restart when L = 1.
+3. **Long blocks:** L = N is admissible but must not index outside the sample.
 4. **Timestamp integrity:** missing, duplicate, reversed, mismatched-length and invalid dates must fail closed.
 5. **Threshold instability:** replicates with too few exceedances or failed GPD fits must be counted as failures, not silently omitted.
 
@@ -37,7 +37,7 @@
 
 **Interfaces:**
 - Produces: `_stationary_bootstrap_indices(sample_size: int, mean_block_length: float, rng: np.random.Generator) -> np.ndarray`
-- Output is a length-(N) integer vector with every index in ([0,N-1]).
+- Output is a length-N integer vector with every index in [0, N−1].
 
 - [ ] **Step 1: Write failing tests**
   - `test_stationary_bootstrap_indices_are_reproducible_and_in_range`
@@ -69,22 +69,22 @@
 
 - [ ] **Step 1: Write failing tests**
   - `test_pot_gpd_stationary_bootstrap_reselects_threshold_for_each_block_length`
-  - `test_pot_gpd_stationary_bootstrap_is_reproducible`
+  - `test_pot_gpd_stationary_bootstrap_reproducible_for_fixed_seed`
   - `test_pot_gpd_stationary_bootstrap_requires_ordered_observation_dates`
   - `test_pot_gpd_stationary_bootstrap_rejects_invalid_block_length_configuration`
-  - `test_pot_gpd_iid_bootstrap_output_is_unchanged_when_stationary_option_is_disabled`
+  - `test_pot_gpd_stationary_bootstrap_does_not_perturb_existing_iid_streams`
 
 - [ ] **Step 2: Run focused tests and verify expected failures**
   - Expected missing-argument/helper contract errors; no production code has been changed yet.
 
 - [ ] **Step 3: Implement timestamp validation and the opt-in bootstrap**
-  - Parse dates into a timezone-normalized `DatetimeIndex`; reject wrong length, NaT, duplicates and non-increasing order.
+  - Parse explicit date/timestamp values into a UTC-normalized `DatetimeIndex`; reject numeric/bool inputs, wrong length, NaT, duplicates and non-increasing order.
   - Require dates and at least one unique block length only when stationary replicates are requested.
   - Reuse the current threshold-reselection, exceedance-count, GPD-MLE, VaR and ES interval logic for each block length.
   - Use an independent deterministic RNG stream so enabling the new mode does not perturb existing IID results.
 
 - [ ] **Step 4: Run focused tests and verify they pass**
-  - Check per-length metadata, interval shape, failed-replicate accounting and deterministic reruns.
+  - Check per-length metadata and method DOI, interval shape, failed-replicate accounting, deterministic reruns and exact preservation of IID bootstrap results.
 
 ### Task 3: Full verification and commit
 
