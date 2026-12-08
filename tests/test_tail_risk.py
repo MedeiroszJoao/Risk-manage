@@ -427,4 +427,29 @@ def test_pot_gpd_stationary_bootstrap_does_not_perturb_existing_iid_streams():
     assert "full_sample_stationary_bootstrap" not in iid_row
     assert "full_sample_stationary_bootstrap" in stationary_row
 
+@pytest.mark.parametrize("confidence", [0.975, 0.99])
+def test_gpd_exponential_limit_matches_closed_form_var_and_expected_shortfall(
+    confidence,
+):
+    from riskmanage.tail_risk import _gpd_tail_quantiles
+
+    # For Exp(1), the excess over u=2 is exactly GPD(xi=0, beta=1),
+    # and the unconditional tail probability is exp(-2).
+    threshold = 2.0
+    tail_probability = float(np.exp(-threshold))
+    result = _gpd_tail_quantiles(
+        threshold,
+        tail_probability,
+        shape=0.0,
+        scale=1.0,
+        confidence_levels=(confidence,),
+    )[str(confidence)]
+
+    expected_var = -np.log(1.0 - confidence)
+    expected_es = expected_var + 1.0
+
+    assert result["var"] == pytest.approx(expected_var, rel=1e-12, abs=1e-12)
+    assert result["expected_shortfall"] == pytest.approx(
+        expected_es, rel=1e-12, abs=1e-12
+    )
 
