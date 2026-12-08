@@ -440,7 +440,7 @@ def _bootstrap_full_loss_sample(
     if mean_block_length is not None:
         result.update(
             {
-                "method": "politis_romano_stationary_bootstrap",
+                "method": "stationary_bootstrap",
                 "mean_block_length_observations": float(mean_block_length),
                 "uncertainty_boundary": (
                     "Stationary bootstrap of the complete ordered loss sequence using circular "
@@ -650,7 +650,7 @@ def fit_pot_gpd_tail_risk(
                     )
                 )
             row["full_sample_stationary_bootstrap"] = {
-                "method": "politis_romano_stationary_bootstrap",
+                "method": "stationary_bootstrap",
                 "block_length_unit": "observations",
                 "requested_replicates_per_block_length": int(
                     n_full_sample_stationary_bootstrap
@@ -687,9 +687,21 @@ def fit_pot_gpd_tail_risk(
             "fit diagnostics before choosing an operational threshold."
         ),
         "uncertainty_boundary": (
-            "The GPD model is an extrapolation beyond an empirical threshold. Bootstrap "
-            "intervals condition on the threshold and observed exceedance count. They exclude "
-            "threshold-selection uncertainty, serial dependence, structural breaks, parameter "
-            "uncertainty outside the sample, and model risk."
+            (
+                "The GPD model is an extrapolation beyond an empirical threshold. Conditional "
+                "exceedance bootstrap intervals condition on the threshold and observed "
+                "exceedance count. Full-sample stationary-bootstrap intervals reselect the "
+                "numerical threshold and preserve local serial dependence only under an "
+                "approximately stationary weak-dependence assumption. Neither method resolves "
+                "threshold-grid choice, structural breaks, parameter uncertainty outside the "
+                "sample, or GPD model risk; inspect sensitivity across block lengths."
+            )
+            if n_full_sample_stationary_bootstrap
+            else (
+                "The GPD model is an extrapolation beyond an empirical threshold. Bootstrap "
+                "intervals condition on the threshold and observed exceedance count. They exclude "
+                "threshold-selection uncertainty, serial dependence, structural breaks, parameter "
+                "uncertainty outside the sample, and model risk."
+            )
         ),
     }
