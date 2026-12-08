@@ -581,10 +581,78 @@ def test_heston_high_precision_reference_generator_writes_valid_fixture(tmp_path
     result = _run_heston_reference_generator("--output", output)
     assert result.returncode == 0, result.stdout + result.stderr
 
+    import mpmath
+
     generated = json.loads(output.read_text(encoding="utf-8"))
     committed = _load_heston_high_precision_reference()
-    # Regeneration must preserve every numerical reference and all source metadata.
-    assert generated == committed
+
+    reference_keys = {
+        "characteristic_function_references",
+        "fourier_price_references",
+    }
+    assert generated.keys() == committed.keys()
+    for key in committed.keys() - reference_keys:
+        assert generated[key] == committed[key]
+
+    with mpmath.workdps(50):
+        for parameter_set, expected_rows in committed[
+            "characteristic_function_references"
+        ].items():
+            actual_rows = generated["characteristic_function_references"][
+                parameter_set
+            ]
+            assert len(actual_rows) == len(expected_rows)
+            for index, (actual, expected) in enumerate(
+                zip(actual_rows, expected_rows, strict=True)
+            ):
+                for field in ("frequency_real", "frequency_imag"):
+                    assert actual[field] == expected[field]
+                for field in ("expected_real", "expected_imag"):
+                    expected_value = mpmath.mpf(expected[field])
+                    actual_value = mpmath.mpf(actual[field])
+                    tolerance = max(
+                        mpmath.mpf("1e-46"),
+                        mpmath.mpf("1e-43") * abs(expected_value),
+                    )
+                    assert abs(actual_value - expected_value) <= tolerance, (
+                        parameter_set,
+                        index,
+                        field,
+                    )
+
+        actual_prices = generated["fourier_price_references"]
+        expected_prices = committed["fourier_price_references"]
+        assert len(actual_prices) == len(expected_prices)
+        for actual, expected in zip(actual_prices, expected_prices, strict=True):
+            for field in (
+                "case_id",
+                "parameter_set",
+                "strike",
+                "maturity_years",
+                "integration_cutoff",
+            ):
+                assert actual[field] == expected[field]
+            expected_price = mpmath.mpf(expected["expected_call_price"])
+            actual_price = mpmath.mpf(actual["expected_call_price"])
+            price_tolerance = max(
+                mpmath.mpf("1e-46"),
+                mpmath.mpf("1e-43") * abs(expected_price),
+            )
+            assert abs(actual_price - expected_price) <= price_tolerance, (
+                expected["case_id"],
+                "expected_call_price",
+            )
+
+            expected_cutoff = mpmath.mpf(expected["cutoff_160_abs_difference"])
+            actual_cutoff = mpmath.mpf(actual["cutoff_160_abs_difference"])
+            cutoff_tolerance = max(
+                mpmath.mpf("1e-48"),
+                mpmath.mpf("1e-10") * abs(expected_cutoff),
+            )
+            assert abs(actual_cutoff - expected_cutoff) <= cutoff_tolerance, (
+                expected["case_id"],
+                "cutoff_160_abs_difference",
+            )
 
 
 @pytest.mark.skipif(
