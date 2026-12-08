@@ -254,6 +254,7 @@ def test_pot_gpd_stationary_bootstrap_reports_threshold_reselection_by_block_len
     bootstrap = result["threshold_fits"][0]["full_sample_stationary_bootstrap"]
 
     assert bootstrap["method"] == "stationary_bootstrap"
+    assert "Politis and Romano (1994)" in bootstrap["method_reference"]
     assert bootstrap["threshold_reselected_each_replicate"] is True
     assert bootstrap["block_length_unit"] == "observations"
     assert bootstrap["observation_window"]["observations"] == losses.size
