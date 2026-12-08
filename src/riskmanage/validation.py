@@ -248,7 +248,10 @@ def backtest_var(
     elif abs(c - 0.975) < 1e-10:
         threshold_count = int(exception_sequence[-250:].sum())
         threshold_limit = 30
-        threshold_exceeded = threshold_count > threshold_limit
+        # MAR32.19 says "30 exceptions" (rather than "more than 30").
+        # Use >= 30 as the conservative research convention; APL is still
+        # required for a complete regulatory desk-level assessment.
+        threshold_exceeded = threshold_count >= threshold_limit
         threshold_status = (
             "hpl_only_threshold_exceeded"
             if threshold_exceeded
