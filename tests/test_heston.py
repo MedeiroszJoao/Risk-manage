@@ -604,3 +604,19 @@ def test_heston_high_precision_reference_generator_detects_fixture_drift(tmp_pat
     result = _run_heston_reference_generator("--check", "--fixture", fixture_path)
     assert result.returncode != 0
     assert "mismatch" in (result.stdout + result.stderr).lower()
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_reference_generator_rejects_non_finite_reference_values():
+    import runpy
+
+    import mpmath
+
+    generator = Path(__file__).resolve().parents[1] / "scripts" / "generate_heston_fourier_reference.py"
+    namespace = runpy.run_path(str(generator))
+
+    with pytest.raises(ArithmeticError, match="non-finite"):
+        namespace["_format"](mpmath.mpf("nan"))
+

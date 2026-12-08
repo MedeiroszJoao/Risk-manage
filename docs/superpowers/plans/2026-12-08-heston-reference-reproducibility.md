@@ -1,6 +1,6 @@
 # Heston Reference Regeneration Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add a pinned, reference-only mpmath generator that reproduces the committed Heston 50-digit characteristic-function and Lewis price fixture and is checked in CI.
 
@@ -38,12 +38,12 @@
 - CLI: `python scripts/generate_heston_fourier_reference.py --check`
 - CLI: `python scripts/generate_heston_fourier_reference.py --output PATH`
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
   - Add a subprocess test that runs `--check` and requires exit code 0 plus a clear success message.
   - Add a subprocess test that writes to a temporary output path and verifies the output parses as JSON and has the same schema/case IDs as the committed fixture.
   - Add a mismatch test by modifying one expected reference value in a temporary fixture copy and requiring nonzero exit from `--check --fixture PATH`.
-- [ ] **Step 2: Run the targeted tests and verify they fail because the CLI is absent.**
-- [ ] **Step 3: Commit the failing tests.**
+- [x] **Step 2: Run the targeted tests and verify they fail because the CLI is absent.**
+- [x] **Step 3: Commit the failing tests.**
 
 ### Task 2: Implement the high-precision generator
 
@@ -57,11 +57,12 @@
 - `--check` compares generated reference fields against the fixture.
 - `--output PATH` writes a regenerated JSON document.
 
-- [ ] **Step 1: Implement input parsing and strict version/precision checks.**
-- [ ] **Step 2: Implement Riccati ODE characteristic-function reference with `mpmath.odefun`.**
-- [ ] **Step 3: Implement the independent closed-form characteristic function and Lewis price integral using split `mpmath.quad` intervals.**
-- [ ] **Step 4: Regenerate reference values and cutoff diagnostics using 45 significant digits.**
-- [ ] **Step 5: Run targeted tests and verify green.**
+- [x] **Step 1: Implement input parsing and strict version/precision checks.**
+- [x] **Step 2: Implement Riccati ODE characteristic-function reference with `mpmath.odefun`.**
+- [x] **Step 3: Implement the independent closed-form characteristic function and Lewis price integral using split `mpmath.quad` intervals.**
+- [x] **Step 4: Regenerate reference values and cutoff diagnostics using 45 significant digits.**
+- [x] **Step 5: Reject non-finite computed values before serializing reference strings; add a regression test for NaN.**
+- [x] **Step 6: Run targeted tests and verify green.**
 
 ### Task 3: Isolate dependency and enforce CI reproducibility
 
@@ -69,10 +70,10 @@
 - Modify: `pyproject.toml`
 - Modify: `.github/workflows/ci.yml`
 
-- [ ] **Step 1: Add `reference = ["mpmath==1.3.0"]` optional extra.**
-- [ ] **Step 2: Add a CI step to install `.[reference]` and run `--check`.**
-- [ ] **Step 3: Verify mpmath is absent from runtime dependencies.**
-- [ ] **Step 4: Run the full test suite and Ruff locally/through CI.**
+- [x] **Step 1: Add `reference = ["mpmath==1.3.0"]` optional extra.**
+- [x] **Step 2: Add a CI step to install `.[reference]` and run `--check`.**
+- [x] **Step 3: Verify mpmath is absent from runtime dependencies.**
+- [x] **Step 4: Run the full test suite and Ruff locally/through CI.**
 
 ### Task 4: Document provenance and open a reviewable PR
 
@@ -80,7 +81,7 @@
 - Modify: `docs/HESTON_MONTE_CARLO.md` only if its reference-provenance discussion needs a link to the generator.
 - Modify: `docs/MATURITY_REGISTER.md` to distinguish a reproducible reference fixture from broader validation evidence.
 
-- [ ] **Step 1: Add exact reproduction commands and limitations.**
-- [ ] **Step 2: Review diff for scope, formatting and dependency isolation.**
-- [ ] **Step 3: Open a PR against `portfolio/frtb-ima-risk-engine`.**
-- [ ] **Step 4: Verify CI on the exact PR head before reporting completion.**
+- [x] **Step 1: Add exact reproduction commands and limitations.**
+- [x] **Step 2: Review diff for scope, formatting and dependency isolation.**
+- [x] **Step 3: Keep PR #6 open as a draft against `portfolio/frtb-ima-risk-engine`; do not merge.**
+- [x] **Step 4: Verify CI on the exact PR head before reporting completion.**

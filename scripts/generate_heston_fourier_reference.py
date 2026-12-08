@@ -228,6 +228,8 @@ def _lewis_call(parameters: dict[str, Any], strike: Any, maturity: Any, cutoff: 
 
 
 def _format(value: Any, digits: int = 45) -> str:
+    if not mp.isfinite(value):
+        raise ArithmeticError("non-finite high-precision reference output")
     return mp.nstr(value, n=digits, strip_zeros=True)
 
 
