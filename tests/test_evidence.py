@@ -66,7 +66,7 @@ def test_verifier_detects_tampered_artifact(tmp_path: Path):
         command=["python", "run.py"],
     )
     manifest_path = write_run_manifest(manifest, root)
-    (root / "outputs" / "result.json").write_text('{"var": 99}\n')
+    (root / "outputs" / "result.json").write_text('{"var": 9.5}\n')
 
     result = verify_evidence_bundle(manifest_path)
 

@@ -109,6 +109,10 @@ def parse_nport_dataset(
     dataset_dir: str | Path,
     accession: str,
     series_id: str | None = None,
+    source_archive: str | Path | None = None,
+    source_url: str | None = None,
+    dataset_release: str | None = None,
+    dataset_published_at: str | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Parse one explicitly selected SEC N-PORT filing from extracted TSV data.
 
@@ -119,6 +123,31 @@ def parse_nport_dataset(
     root = Path(dataset_dir).expanduser().resolve()
     if not root.is_dir():
         raise NotADirectoryError(root)
+    archive_metadata: dict[str, Any] = {"status": "not_provided"}
+    if source_archive is not None:
+        archive_input = Path(source_archive).expanduser()
+        if archive_input.is_symlink():
+            raise ValueError("source archive must not be a symlink")
+        archive_path = archive_input.resolve(strict=True)
+        if not archive_path.is_file():
+            raise FileNotFoundError(archive_path)
+        archive_metadata = {
+            "status": "hashed",
+            "filename": archive_path.name,
+            "size_bytes": archive_path.stat().st_size,
+            "sha256": _sha256(archive_path),
+            "source_url": source_url,
+            "dataset_release": dataset_release,
+            "dataset_published_at": dataset_published_at,
+        }
+    else:
+        archive_metadata.update(
+            {
+                "source_url": source_url,
+                "dataset_release": dataset_release,
+                "dataset_published_at": dataset_published_at,
+            }
+        )
     accession_digits = _normalize_accession(accession)
 
     table_paths = {
@@ -137,8 +166,17 @@ def parse_nport_dataset(
         )
     submission = submission_rows[0]
     _require_fields(
-        submission, {"ACCESSION_NUMBER", "FILING_DATE", "REPORT_DATE"}, "SUBMISSION"
+        submission,
+        {"ACCESSION_NUMBER", "FILING_DATE", "REPORT_DATE", "SUB_TYPE"},
+        "SUBMISSION",
     )
+    submission_type = submission.get("SUB_TYPE", "").strip().upper() or None
+    if submission_type == "NPORT-P/A":
+        amendment_status = "amendment"
+    elif submission_type == "NPORT-P":
+        amendment_status = "original"
+    else:
+        amendment_status = "unknown"
 
     registrant_rows = _rows_for_accession(table_paths["registrant"], accession_digits)
     if len(registrant_rows) != 1:
@@ -261,6 +299,8 @@ def parse_nport_dataset(
                 "accession_number": submission["ACCESSION_NUMBER"],
                 "filing_date": submission["FILING_DATE"],
                 "report_date": submission["REPORT_DATE"],
+                "submission_type": submission_type,
+                "amendment_status": amendment_status,
                 "registrant_cik": registrant["CIK"],
                 "registrant_name": registrant["REGISTRANT_NAME"],
                 "series_id": fund["SERIES_ID"],
@@ -296,12 +336,23 @@ def parse_nport_dataset(
         )
 
     manifest = {
-        "schema": "sec_nport_extracted_tsv_v1",
+        "schema": "sec_nport_extracted_tsv_v2",
         "source": "SEC Form N-PORT Data Sets",
+        "source_archive": archive_metadata,
         "accession_number": submission["ACCESSION_NUMBER"],
         "accession_digits": accession_digits,
         "filing_date": submission["FILING_DATE"],
         "report_date": submission["REPORT_DATE"],
+        "submission_type": submission_type,
+        "amendment_status": amendment_status,
+        "acceptance_datetime": None,
+        "public_availability_timestamp": None,
+        "availability_metadata_note": (
+            "The EDGAR acceptance timestamp and quarterly bulk-dataset publication "
+            "timestamp are not included in the SEC flat-file SUBMISSION schema. Obtain "
+            "those timestamps independently before point-in-time backtesting; do not "
+            "substitute REPORT_DATE or FILING_DATE for public availability."
+        ),
         "registrant_cik": registrant["CIK"],
         "registrant_name": registrant["REGISTRANT_NAME"],
         "series_id": fund["SERIES_ID"],
@@ -325,9 +376,10 @@ def parse_nport_dataset(
             "regulatory FRTB IMA validation",
         ],
         "amendment_handling": (
-            "The exact accession is selected by the caller. Amendments are not "
-            "automatically resolved; inspect the SEC submission history and select "
-            "the intended as-filed or amended accession."
+            "The exact accession is selected by the caller. SUB_TYPE identifies the "
+            "selected submission as original, amendment or unknown, but amendments "
+            "are never automatically substituted or combined. Inspect SEC submission "
+            "history and select the intended as-filed accession for each point-in-time question."
         ),
     }
     return positions, manifest
@@ -356,5 +408,10 @@ def write_nport_snapshot(
     manifest_path.write_text(
         json.dumps(manifest, indent=2, sort_keys=True) + "\n",
         encoding="utf-8",
+    )
+    manifest_digest = _sha256(manifest_path)
+    (destination / "snapshot_manifest.sha256").write_text(
+        f"{manifest_digest}  {manifest_path.name}\n",
+        encoding="ascii",
     )
     return positions_path, manifest_path

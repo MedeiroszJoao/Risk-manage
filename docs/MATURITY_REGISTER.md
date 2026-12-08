@@ -40,6 +40,14 @@ These states are not interchangeable. A test of a synthetic model is not an empi
 | Data ingestion | FRED/EIA pipelines and SEC N-PORT accession parser | Live FRED/EIA checks; N-PORT parser unit-tested against three position records transcribed from one official filing | Full quarterly N-PORT archive and complete filing not yet reconciled; no instrument-level return reconstruction | N-PORT holdings are not RFET evidence or bank desk positions |
 | Portfolio / HPL / RTPL | Yes, hypothetical constant-maturity test books | P&L reconciliation; analytic Black–Scholes vanna benchmark; finite-difference bump convergence; diagonal-versus-full-Hessian comparison | No real bank desk positions or APL | `full_hessian` includes mixed derivatives across the declared desk factors; one-day time-market cross derivatives and factors absent from the declared desk basis remain excluded. Regulatory backtest/PLA is incomplete |
 
+## Reproducibility and evidence infrastructure
+
+| Component | Implementation | Mathematical / computational evidence | Empirical status | Regulatory status |
+|---|---|---|---|---|
+| Reproducibility / evidence | Implemented research infrastructure | Versioned manifests, SHA-256 bundle verification and SeedSequence stream metadata; CI lockfile validation pending first green run | Not a data-validity claim; N-PORT remains a fund disclosure snapshot | Not assessed |
+
+The evidence layer records execution provenance and detects artifact mutation. It does not independently validate model assumptions, observed data, financial representativeness or regulatory compliance. See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the claim taxonomy and reproduction protocol.
+
 ## Publicly disclosed fund-holdings track\n\nA first SEC N-PORT parsing path is implemented. Its test data contains three selected positions from one iShares Core S&P 500 ETF filing, not the complete holding set. The parser is not yet validated against an entire quarterly bulk archive or reconciled to every position in the original filing. The output is a point-in-time fund disclosure, not bank desk history, transactions or APL.\n\n## Critical omissions for a real desk-level validation
 
 1. Actual P&L (APL), including the bank's treatment of fees, reserves, valuation adjustments, intraday P&L and other supervisory exclusions.

@@ -12,3 +12,20 @@ After downloading the EIA Petroleum archive with `python scripts/download_eia_pe
 ## Interpretation
 
 The reduced-factor coverage and capital-shaped output are research diagnostics only. They are not a validation result or regulatory capital calculation. See ../docs/MATURITY_REGISTER.md.
+
+
+## Evidence bundle
+
+For a hash-linked record of an experiment, create and verify a bundle after all run outputs have been written:
+
+~~~bash
+python scripts/build_evidence_manifest.py \
+  --bundle-dir reports/generated \
+  --experiment-id frtb-ima-synthetic-case \
+  --seed 20261124 \
+  --parameters '{"synthetic": true, "observations": 1800}' \
+  --command 'python scripts/run_case.py --synthetic --seed 20261124 --observations 1800'
+python scripts/verify_evidence.py reports/generated/manifest.json
+~~~
+
+A valid manifest establishes that listed bundle files match their recorded SHA-256 hashes. It does not turn synthetic results into empirical evidence or prove model correctness. See [REPRODUCIBILITY.md](../docs/REPRODUCIBILITY.md).

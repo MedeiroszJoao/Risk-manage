@@ -25,20 +25,28 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
           cache: pip
-      - name: Install package
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+      - name: Install pinned uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.13"
+          activate-environment: true
+          enable-cache: true
+      - name: Install locked project environment
+        run: uv sync --locked --all-extras
       - name: Test
         run: pytest -q
       - name: Lint
         run: ruff check src tests scripts
       - name: Run deterministic case
         run: python scripts/run_case.py --synthetic
-      - name: Upload deterministic research outputs
+      - name: Build and verify deterministic evidence bundle
+        run: |
+          python scripts/build_evidence_manifest.py --bundle-dir reports/generated --experiment-id frtb-ima-synthetic-case --seed 20261124 --parameters '{"synthetic": true, "observations": 1800}' --command 'python scripts/run_case.py --synthetic --seed 20261124 --observations 1800'
+          python scripts/verify_evidence.py reports/generated/manifest.json
+      - name: Upload deterministic evidence bundle
         uses: actions/upload-artifact@v4
         with:
-          name: deterministic-case-output-py${{ matrix.python-version }}
+          name: deterministic-evidence-bundle-py${{ matrix.python-version }}
           path: reports/generated/
           if-no-files-found: error
           retention-days: 30
