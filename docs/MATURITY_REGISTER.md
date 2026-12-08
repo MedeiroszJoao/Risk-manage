@@ -64,9 +64,9 @@ These states are not interchangeable. A test of a synthetic model is not an empi
 The codebase is a useful research implementation with tested numerical components and public-data ingestion. The latest validation hardening rejects mismatched pandas Series indexes in HPL/VaR and HPL/RTPL comparisons. The reduced-factor test now uses disjoint selection and holdout samples with conditional block-bootstrap uncertainty. It is **not** yet an empirically validated trading-risk engine and does **not** implement a complete FRTB IMA capital process. No current result supports a claim of bank-level performance, model approval or regulatory capital readiness.
 
 
-## Independent maturity vector — 2026-11-27
+## Independent maturity vector — 2026-12-08
 
-The following is a conservative assessment after the first technical-integrity remediation pass. `CI reproducible` means the configured automated suite and experiments ran successfully; it is not independent scientific validation.
+The following is the current conservative assessment. This update advances the Heston Fourier/QE-M numerical and statistical evidence; other components retain their last documented maturity. `CI reproducible` means the configured automated suite and experiments ran successfully; it is not independent scientific or regulatory validation.
 
 | Component | Implementation | Mathematical | Numerical | Statistical | Empirical | Independent evidence | Reproducibility | Research |
 |---|---|---|---|---|---|---|---|---|
