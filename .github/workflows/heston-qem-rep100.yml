@@ -1,0 +1,32 @@
+name: heston-qem-replication-precision
+on:
+  push:
+    branches: [research/heston-qem-rep100]
+
+permissions:
+  contents: read
+
+jobs:
+  replicated-study:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install package
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e .
+      - name: Run 100-replication QE-M convergence study
+        run: |
+          python scripts/run_heston_qem_replicated_convergence.py --paths 5000 --pilot-paths 512 --replicates 100 --steps 8 16 32 64 128 256 --seed 20261209 --output /tmp/heston_qem_replicated_convergence_100rep.json
+          python -m json.tool /tmp/heston_qem_replicated_convergence_100rep.json > /dev/null
+      - name: Upload 100-replication QE-M report
+        uses: actions/upload-artifact@v4
+        with:
+          name: heston-qem-100-replication-convergence
+          path: /tmp/heston_qem_replicated_convergence_100rep.json
+          retention-days: 90
