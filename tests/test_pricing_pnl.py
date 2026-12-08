@@ -211,7 +211,7 @@ def test_joint_liquidity_horizon_pnl_revalues_position_level_factor_subsets():
     assert abs(full_revaluation - additive_one_factor_explain) > 1e-5
     metadata = result.attrs["liquidity_horizon_metadata"]
     assert metadata["method"] == "position_level_joint_full_revaluation"
-    assert metadata["time_decay_treatment"].startswith("theta is isolated")
+    assert metadata["time_decay_treatment"].startswith("theta is excluded")
 
 
 def test_joint_liquidity_horizon_pnl_rejects_missing_factor_horizon_mapping():
@@ -232,7 +232,7 @@ def test_joint_liquidity_horizon_pnl_rejects_unmapped_instruments():
 
 
 def test_direct_ten_day_liquidity_horizon_revalues_overlapping_static_windows():
-    data = build_synthetic_market_data(40, seed=20261127)
+    data = build_synthetic_market_data(300, seed=20261127)
     positions = [
         Position(
             "Equity Options",
