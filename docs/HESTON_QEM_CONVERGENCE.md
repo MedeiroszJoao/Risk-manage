@@ -49,7 +49,7 @@ It is decomposed exactly, up to floating-point rounding, as
 
 The second term is the empirical within-grid dispersion of replication estimates. It is a diagnostic, not a pure asymptotic variance estimator.
 
-The report also compares the empirical standard error of the replication mean with the standard error predicted by aggregating each run's reported standard error. Agreement is a useful implementation diagnostic; disagreement can indicate underestimated within-run uncertainty, too few replications, or non-normal finite-sample behavior.
+The report also compares the empirical standard error of the replication mean with the standard error predicted by aggregating each run's reported standard error. Agreement is a useful implementation diagnostic; disagreement can indicate underestimated within-run uncertainty, too few replications, or non-normal finite-sample behavior. Interval coverage is reported as a success count and a two-sided 95% Wilson score interval; a small replication count produces a correspondingly wide coverage interval.
 
 ## Why this is stronger than the original convergence table
 
@@ -62,7 +62,7 @@ This study uses independent replications at every grid point and reports:
 - mean and RMS within-run standard errors;
 - empirical versus predicted standard error of the replication mean;
 - RMSE and its bias/dispersion decomposition;
-- empirical coverage of individual run-level intervals;
+- empirical coverage of individual run-level intervals, with a Wilson interval to expose finite-replication uncertainty;
 - discounted-stock martingale error for each replication.
 
 No monotone convergence claim is made merely because a finite set of estimates happens to move toward the reference. Bias estimates must be interpreted relative to their replication uncertainty.
