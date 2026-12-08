@@ -496,3 +496,14 @@ def test_pla_rejects_non_monotonic_pandas_series_index():
 
     with pytest.raises(ValueError, match="unique and increasing"):
         pla_test(hpl, rtpl)
+
+
+
+def test_backtest_rejects_explicit_dates_that_conflict_with_datetime_series_index():
+    dates = pd.date_range("2025-01-01", periods=30, freq="B")
+    hpl = pd.Series(np.zeros(30), index=dates)
+    var = pd.Series(np.ones(30), index=dates)
+    mismatched_dates = dates + pd.offsets.BDay(1)
+
+    with pytest.raises(ValueError, match="match the datetime Series index"):
+        backtest_var(hpl, var, observation_dates=mismatched_dates)
