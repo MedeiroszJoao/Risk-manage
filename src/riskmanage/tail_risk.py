@@ -4,6 +4,7 @@ import math
 from typing import Sequence
 
 import numpy as np
+import pandas as pd
 from scipy.stats import genpareto, kstest
 
 
@@ -32,6 +33,96 @@ def _strict_integer(value, name: str, minimum: int = 0) -> int:
     if result < minimum:
         raise ValueError(f"{name} must be at least {minimum}")
     return result
+
+
+
+def _stationary_bootstrap_indices(
+    sample_size: int,
+    mean_block_length: float,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Generate circular stationary-bootstrap indices with geometric block lengths."""
+    sample_size = _strict_integer(sample_size, "sample_size", minimum=2)
+    if isinstance(mean_block_length, (bool, np.bool_)) or not isinstance(
+        mean_block_length, (int, float, np.integer, np.floating)
+    ):
+        raise ValueError("mean_block_length must be a finite numeric value in [1, sample_size]")
+    block_length = float(mean_block_length)
+    if (
+        not np.isfinite(block_length)
+        or block_length < 1.0
+        or block_length > sample_size
+    ):
+        raise ValueError("mean_block_length must be a finite numeric value in [1, sample_size]")
+    if not isinstance(rng, np.random.Generator):
+        raise ValueError("rng must be a numpy.random.Generator")
+
+    restart_probability = 1.0 / block_length
+    indices = np.empty(sample_size, dtype=np.intp)
+    indices[0] = int(rng.integers(sample_size))
+    for position in range(1, sample_size):
+        if rng.random() < restart_probability:
+            indices[position] = int(rng.integers(sample_size))
+        else:
+            indices[position] = (indices[position - 1] + 1) % sample_size
+    return indices
+
+
+def _strict_block_length_tuple(values, sample_size: int) -> tuple[float, ...]:
+    """Validate unique mean block lengths measured in ordered observations."""
+    objects = np.asarray(values, dtype=object)
+    if any(isinstance(value, (bool, np.bool_)) for value in objects.flat):
+        raise ValueError("stationary_mean_block_lengths must not contain booleans")
+    raw = np.asarray(values)
+    if raw.ndim != 1 or raw.dtype.kind not in "iuf":
+        raise ValueError("stationary_mean_block_lengths must be a numeric sequence")
+    result = tuple(float(value) for value in raw)
+    if len(set(result)) != len(result):
+        raise ValueError("stationary_mean_block_lengths must be unique")
+    if any(
+        not np.isfinite(value) or value < 1.0 or value > sample_size
+        for value in result
+    ):
+        raise ValueError(
+            "stationary mean block lengths must be finite and in [1, sample_size]"
+        )
+    return result
+
+
+def _validate_observation_dates(
+    observation_dates: Sequence | None,
+    expected_length: int,
+) -> pd.DatetimeIndex:
+    """Validate the ordered timestamps attached to a dependent loss sequence."""
+    if observation_dates is None:
+        raise ValueError(
+            "observation_dates are required for the stationary bootstrap"
+        )
+    raw_dates = np.asarray(observation_dates, dtype=object)
+    if any(
+        isinstance(value, (bool, np.bool_, int, np.integer, float, np.floating))
+        for value in raw_dates.flat
+    ):
+        raise ValueError(
+            "observation_dates must contain explicit date/timestamp values, not numeric values"
+        )
+    try:
+        dates = pd.DatetimeIndex(
+            pd.to_datetime(observation_dates, errors="raise", utc=True)
+        )
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise ValueError(
+            "observation_dates must contain valid timestamps"
+        ) from exc
+    if len(dates) != expected_length:
+        raise ValueError(
+            "observation_dates length must match the loss sample length"
+        )
+    if dates.hasnans or dates.has_duplicates or not dates.is_monotonic_increasing:
+        raise ValueError(
+            "observation_dates must be valid, unique and strictly increasing"
+        )
+    return dates
 
 
 def _strict_probability_tuple(values, name: str, lower: float, upper: float) -> tuple[float, ...]:
@@ -256,8 +347,10 @@ def _bootstrap_full_loss_sample(
     min_exceedances: int,
     n_bootstrap: int,
     rng: np.random.Generator,
+    *,
+    mean_block_length: float | None = None,
 ) -> dict:
-    """IID bootstrap that reselects the numerical threshold in every replicate."""
+    """Resample the full ordered loss sample and reselect the threshold each time."""
     threshold_draws = []
     exceedance_counts = []
     shape_draws = []
@@ -268,7 +361,13 @@ def _bootstrap_full_loss_sample(
     sample_size = losses.size
 
     for _ in range(n_bootstrap):
-        sample = rng.choice(losses, size=sample_size, replace=True)
+        if mean_block_length is None:
+            sample = rng.choice(losses, size=sample_size, replace=True)
+        else:
+            indices = _stationary_bootstrap_indices(
+                sample_size, mean_block_length, rng
+            )
+            sample = losses[indices]
         threshold = float(
             np.quantile(sample, threshold_quantile, method="inverted_cdf")
         )
@@ -323,7 +422,7 @@ def _bootstrap_full_loss_sample(
             "median": float(np.median(array)),
         }
 
-    return {
+    result = {
         "requested_replicates": int(n_bootstrap),
         "successful_replicates": int(len(threshold_draws)),
         "failed_replicates": int(failures),
@@ -347,6 +446,25 @@ def _bootstrap_full_loss_sample(
             "loss observations and does not adjust for serial dependence or clustering."
         ),
     }
+    if mean_block_length is not None:
+        result.update(
+            {
+                "method": "stationary_bootstrap",
+                "method_reference": (
+                    "Politis and Romano (1994), DOI: 10.1080/01621459.1994.10476870"
+                ),
+                "mean_block_length_observations": float(mean_block_length),
+                "uncertainty_boundary": (
+                    "Stationary bootstrap of the complete ordered loss sequence using circular "
+                    "geometric blocks. The numerical threshold and exceedance probability are "
+                    "re-estimated in every replicate. Interpretation assumes a sufficiently "
+                    "weakly dependent stationary sequence; results must be examined across "
+                    "block lengths. It does not correct structural breaks, nonstationarity, "
+                    "threshold-grid choice or GPD model misspecification."
+                ),
+            }
+        )
+    return result
 
 
 def fit_pot_gpd_tail_risk(
@@ -357,6 +475,9 @@ def fit_pot_gpd_tail_risk(
     min_exceedances: int = 20,
     n_bootstrap: int = 100,
     n_full_sample_bootstrap: int = 100,
+    n_full_sample_stationary_bootstrap: int = 0,
+    stationary_mean_block_lengths: Sequence[float] = (),
+    observation_dates: Sequence | None = None,
     seed: int = 20261126,
 ) -> dict:
     """Fit Peaks-over-Threshold GPD tails and report VaR/ES threshold sensitivity.
@@ -369,9 +490,10 @@ def fit_pot_gpd_tail_risk(
 
     The returned KS statistic is descriptive only; its usual p-value is omitted
     because the GPD parameters were estimated from the same data. ES exists only
-    when the fitted GPD shape is below one. Bootstrap intervals are conditional
-    on threshold and exceedance count and do not include threshold-selection or
-    time-series dependence uncertainty.
+    when the fitted GPD shape is below one. IID bootstrap options assume independent
+    observations. The opt-in stationary bootstrap resamples the complete ordered loss
+    sequence and requires unique, increasing observation_dates; its block lengths
+    are measured in observations and its interpretation assumes weak stationarity.
     """
     values = _strict_numeric_vector(losses, "losses", minimum_size=50)
     alphas = _strict_probability_tuple(confidence_levels, "confidence_levels", 0.5, 1.0)
@@ -387,11 +509,43 @@ def fit_pot_gpd_tail_risk(
     n_full_sample_bootstrap = _strict_integer(
         n_full_sample_bootstrap, "n_full_sample_bootstrap"
     )
+    n_full_sample_stationary_bootstrap = _strict_integer(
+        n_full_sample_stationary_bootstrap,
+        "n_full_sample_stationary_bootstrap",
+    )
+    stationary_block_lengths = _strict_block_length_tuple(
+        stationary_mean_block_lengths, values.size
+    )
+    stationary_dates = None
+    if n_full_sample_stationary_bootstrap:
+        if not stationary_block_lengths:
+            raise ValueError(
+                "stationary_mean_block_lengths are required when stationary bootstrap replicates are requested"
+            )
+        stationary_dates = _validate_observation_dates(
+            observation_dates, values.size
+        )
+    elif stationary_block_lengths:
+        raise ValueError(
+            "stationary_mean_block_lengths require n_full_sample_stationary_bootstrap > 0"
+        )
+    elif observation_dates is not None:
+        raise ValueError(
+            "observation_dates are only used when stationary bootstrap replicates are requested"
+        )
     seed = _strict_integer(seed, "seed")
 
     rng = np.random.default_rng(seed)
+    sorted_thresholds = tuple(sorted(thresholds))
+    stationary_seed_sequences = (
+        np.random.SeedSequence(seed).spawn(
+            len(sorted_thresholds) * len(stationary_block_lengths)
+        )
+        if n_full_sample_stationary_bootstrap
+        else []
+    )
     fits = []
-    for quantile in sorted(thresholds):
+    for threshold_index, quantile in enumerate(sorted_thresholds):
         threshold = float(
             np.quantile(values, quantile, method="inverted_cdf")
         )
@@ -485,6 +639,46 @@ def fit_pot_gpd_tail_risk(
                 n_full_sample_bootstrap,
                 rng,
             )
+        if n_full_sample_stationary_bootstrap:
+            by_mean_block_length = []
+            for block_index, mean_block_length in enumerate(
+                stationary_block_lengths
+            ):
+                seed_sequence_index = (
+                    threshold_index * len(stationary_block_lengths) + block_index
+                )
+                block_rng = np.random.default_rng(
+                    stationary_seed_sequences[seed_sequence_index]
+                )
+                by_mean_block_length.append(
+                    _bootstrap_full_loss_sample(
+                        values,
+                        quantile,
+                        alphas,
+                        min_exceedances,
+                        n_full_sample_stationary_bootstrap,
+                        block_rng,
+                        mean_block_length=mean_block_length,
+                    )
+                )
+            row["full_sample_stationary_bootstrap"] = {
+                "method": "stationary_bootstrap",
+                "method_reference": (
+                    "Politis and Romano (1994), DOI: 10.1080/01621459.1994.10476870"
+                ),
+                "block_length_unit": "observations",
+                "requested_replicates_per_block_length": int(
+                    n_full_sample_stationary_bootstrap
+                ),
+                "threshold_reselected_each_replicate": True,
+                "observation_window": {
+                    "start": stationary_dates[0].isoformat(),
+                    "end": stationary_dates[-1].isoformat(),
+                    "observations": int(len(stationary_dates)),
+                    "timezone": "UTC",
+                },
+                "by_mean_block_length": by_mean_block_length,
+            }
         row["status"] = "fitted"
         fits.append(row)
 
@@ -508,9 +702,21 @@ def fit_pot_gpd_tail_risk(
             "fit diagnostics before choosing an operational threshold."
         ),
         "uncertainty_boundary": (
-            "The GPD model is an extrapolation beyond an empirical threshold. Bootstrap "
-            "intervals condition on the threshold and observed exceedance count. They exclude "
-            "threshold-selection uncertainty, serial dependence, structural breaks, parameter "
-            "uncertainty outside the sample, and model risk."
+            (
+                "The GPD model is an extrapolation beyond an empirical threshold. Conditional "
+                "exceedance bootstrap intervals condition on the threshold and observed "
+                "exceedance count. Full-sample stationary-bootstrap intervals reselect the "
+                "numerical threshold and preserve local serial dependence only under an "
+                "approximately stationary weak-dependence assumption. Neither method resolves "
+                "threshold-grid choice, structural breaks, parameter uncertainty outside the "
+                "sample, or GPD model risk; inspect sensitivity across block lengths."
+            )
+            if n_full_sample_stationary_bootstrap
+            else (
+                "The GPD model is an extrapolation beyond an empirical threshold. Bootstrap "
+                "intervals condition on the threshold and observed exceedance count. They exclude "
+                "threshold-selection uncertainty, serial dependence, structural breaks, parameter "
+                "uncertainty outside the sample, and model risk."
+            )
         ),
     }

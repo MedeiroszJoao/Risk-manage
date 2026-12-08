@@ -24,7 +24,7 @@ The diagonal second-order sensitivity model reduces mean absolute residual by 89
 - **Pricing:** Black–Scholes, Garman–Kohlhagen, Black-76, power-law SSVI and Heston Fourier / QE-M research implementations.
 - **P&L:** close-to-close full-revaluation HPL and three sensitivity RTPL levels: first-order delta, diagonal second-order, and full Hessian across each desk's declared market-factor basis, including mixed cross terms. One-day time decay is revalued separately; time-market cross derivatives and factors outside the declared basis are omitted. Positions remain static during each daily interval and constant-maturity positions are reset after each interval.
 - **Risk diagnostics:** historical VaR / ES, rolling historical VaR, Kupiec and Christoffersen tests, HPL-versus-RTPL PLA diagnostics, liquidity-adjusted ES with direct overlapping 10-day full revaluation and a separately reported daily-roll alternative, descriptive stress-window selection, reduced-factor selection and formula primitives for IMCC / NMRF.
-- **Tail and uncertainty research:** POT-GPD threshold diagnostics, Heston quote-noise bootstrap, profile likelihood, and simulation-based hedge experiments with paired Monte Carlo confidence intervals.
+- **Tail and uncertainty research:** POT-GPD threshold diagnostics, conditional-exceedance and full-sample IID bootstrap, and an opt-in Politis–Romano stationary bootstrap for chronologically ordered historical losses. Heston terminal hedge-path losses remain IID-bootstrap units because paths are independently simulated.
 
 See [Maturity, scope and evidence register](docs/MATURITY_REGISTER.md) for the evidence level and limitations of each component. It separates code that exists, tests that pass, synthetic reproductions, public-source ingestion checks, empirical validation and regulatory assessment.
 
@@ -61,7 +61,7 @@ The dependency ranges in pyproject.toml are minimum-version constraints, **not a
 - Historical VaR / ES uses NumPy's empirical inverted-CDF quantile and integrates only the required fractional probability mass at the VaR boundary.
 - Heston tests cover characteristic-function normalization, the risk-neutral forward condition, a deterministic-variance Black–Scholes limit, put-call parity, bounds, QE variance moments and Monte Carlo diagnostics.
 - SSVI tests include static-arbitrage sufficient-region checks and synthetic calibration recovery.
-- POT-GPD reports a threshold grid and bootstrap diagnostics; the bootstrap does not account for serial dependence or structural breaks.
+- POT-GPD reports a threshold grid, conditional-exceedance and full-sample IID bootstrap diagnostics, plus an opt-in stationary bootstrap for ordered historical losses. The stationary bootstrap assumes approximate weak stationarity and does not correct structural breaks, nonstationarity, threshold-grid choice or GPD model risk; independent Monte Carlo terminal paths remain IID bootstrap units.
 - FRED/EIA public-data ingestion has been run in GitHub Actions. That does not create a real portfolio or qualifying transaction history.
 
 ## SEC N-PORT disclosed holdings parser
