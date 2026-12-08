@@ -249,26 +249,3 @@ def test_nport_rejects_invalid_source_archive(nport_dataset: Path, tmp_path: Pat
 
     with pytest.raises(ValueError, match="not a valid ZIP"):
         parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
-
-
-def test_nport_rejects_extracted_table_not_matching_source_archive(
-    nport_dataset: Path, tmp_path: Path
-):
-    archive = tmp_path / "mismatched_nport.zip"
-    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
-        for table in sorted(nport_dataset.glob("*.tsv")):
-            payload = table.read_bytes()
-            if table.name == "SUBMISSION.tsv":
-                payload = payload.replace(b"2026-08-25", b"2026-08-26")
-            zipped.writestr(table.name, payload)
-
-    with pytest.raises(ValueError, match="does not match source archive member"):
-        parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
-
-
-def test_nport_rejects_invalid_source_archive(nport_dataset: Path, tmp_path: Path):
-    archive = tmp_path / "not_a_zip.zip"
-    archive.write_bytes(b"not a zip archive")
-
-    with pytest.raises(ValueError, match="not a valid ZIP"):
-        parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
