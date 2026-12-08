@@ -248,6 +248,10 @@ def backtest_var(
     elif abs(c - 0.975) < 1e-10:
         threshold_count = int(exception_sequence[-250:].sum())
         threshold_limit = 30
+        # Retain a strict >30 boundary for this research implementation.
+        # The final South African Prudential Standard (effective 2025-07-01)
+        # states "higher than 30"; local supervisory interpretation takes
+        # precedence elsewhere. APL is still required for a complete assessment.
         threshold_exceeded = threshold_count > threshold_limit
         threshold_status = (
             "hpl_only_threshold_exceeded"

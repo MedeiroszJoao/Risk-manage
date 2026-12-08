@@ -156,11 +156,35 @@ def test_desk_backtest_uses_mar32_19_thresholds_not_bankwide_green_zone():
     assert "capital_multiplier" not in result_99
 
     hpl_975 = np.zeros(250)
-    hpl_975[:30] = -2.0
+    hpl_975[:29] = -2.0
     result_975 = backtest_var(hpl_975, var, 0.975)
     assert result_975["desk_threshold_exceeded_on_hpl_alone"] is False
     assert result_975["desk_threshold_limit"] == 30
     assert result_975["desk_threshold_status"] == "below_hpl_limit_apl_unknown"
+
+
+def test_backtest_975_threshold_does_not_trigger_at_exactly_30_exceptions():
+    hpl = np.zeros(250)
+    hpl[:30] = -2.0
+
+    result = backtest_var(hpl, np.ones(250), 0.975)
+
+    assert result["desk_threshold_exceptions"] == 30
+    assert result["desk_threshold_limit"] == 30
+    assert result["desk_threshold_exceeded_on_hpl_alone"] is False
+    assert result["desk_threshold_status"] == "below_hpl_limit_apl_unknown"
+
+
+def test_backtest_975_threshold_triggers_above_30_exceptions():
+    hpl = np.zeros(250)
+    hpl[:31] = -2.0
+
+    result = backtest_var(hpl, np.ones(250), 0.975)
+
+    assert result["desk_threshold_exceptions"] == 31
+    assert result["desk_threshold_limit"] == 30
+    assert result["desk_threshold_exceeded_on_hpl_alone"] is True
+    assert result["desk_threshold_status"] == "hpl_only_threshold_exceeded"
 
 
 def test_backtest_counts_missing_hpl_as_outlier():
