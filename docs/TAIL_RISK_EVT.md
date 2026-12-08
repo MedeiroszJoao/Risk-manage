@@ -119,6 +119,40 @@ For each fitted threshold, the code non-parametrically resamples the observed ex
 
 They do not include threshold-selection uncertainty, serial dependence, block-bootstrap uncertainty, structural breaks, or uncertainty in the GPD family itself. A block bootstrap or declustering is needed if losses are serially dependent or exceedances cluster.
 
+## Full-sample IID bootstrap versus stationary bootstrap
+
+The full-sample IID bootstrap and stationary bootstrap resample different statistical units and must not be interchanged.
+
+### Full-sample IID bootstrap
+
+The existing `full_sample_iid_bootstrap` resamples complete loss observations independently, reselects the numerical POT threshold in each replicate, recomputes the exceedance probability, refits the GPD and recalculates VaR/ES. It is appropriate when the observations are independent sampling units, such as one completed terminal loss per independently simulated Monte Carlo path. It is not a dependence-aware bootstrap for a historical daily loss series.
+
+### Stationary bootstrap for historical loss sequences
+
+The optional `full_sample_stationary_bootstrap` applies the stationary bootstrap of Politis and Romano (1994) to the complete chronological loss sequence. It uses circular continuation with geometrically distributed block lengths. A mean block length of `L` observations corresponds to a continuation probability of `1 - 1/L`; at each block restart, a new start index is drawn uniformly from the observed sequence.
+
+The option is disabled by default. To enable it, provide the requested number of replicates, one or more unique mean block lengths, and one valid timestamp per loss observation:
+
+```python
+result = fit_pot_gpd_tail_risk(
+    historical_losses,
+    confidence_levels=(0.975, 0.99),
+    threshold_quantiles=(0.90, 0.925, 0.95),
+    n_full_sample_stationary_bootstrap=500,
+    stationary_mean_block_lengths=(5, 10, 20),
+    observation_dates=historical_dates,
+    seed=20261207,
+)
+```
+
+The timestamps must have exactly the same length as the loss vector and be valid, unique and strictly increasing. Numeric values are rejected rather than being interpreted as nanosecond timestamps. Mean block lengths are expressed in observations (for example, trading observations), not calendar days. The caller is responsible for constructing a consistent observation grid; this method does not fill missing dates or infer market calendars.
+
+Results are recorded under each fitted threshold at `threshold_fits[i].full_sample_stationary_bootstrap`. The `by_mean_block_length` entries report the requested mean block length, replicate successes/failures, threshold and exceedance-count intervals, GPD shape/scale intervals, and VaR/ES intervals. The numerical threshold and exceedance probability are re-estimated in every replicate. Use several plausible block lengths and inspect their sensitivity; there is no automatic block-length selector.
+
+The stationary bootstrap assumes the ordered loss sequence is sufficiently weakly dependent and approximately stationary for block resampling to be meaningful. It does not repair structural breaks, regime changes, irregular sampling, nonstationarity, threshold-grid selection or GPD-family misspecification. A longer block may preserve more local clustering but leaves fewer effectively independent blocks; a shorter block may understate long-range dependence. Report the sensitivity instead of choosing a favorable result.
+
+The existing Heston hedge EVT experiment continues to resample independent completed Monte Carlo paths with the IID bootstrap. It simulates the within-path time dependence jointly before recording a terminal cumulative loss; its bootstrap sampling unit is the whole independently generated path, not the individual time step. Applying the stationary bootstrap to those independent path outcomes would be a category error.
+
 ## Empirical comparator and interpretation
 
 The report retains empirical inverse-CDF VaR and integrated fractional-boundary ES for exactly the same loss samples. This prevents the EVT result from being reported without a non-parametric reference.
