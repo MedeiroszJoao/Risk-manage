@@ -34,9 +34,10 @@ Python 3.11+.
 
 ```bash
 python -m venv .venv
+python -m pip install uv==0.13.13
 # Windows PowerShell: .venv\\Scripts\\Activate.ps1
 # macOS/Linux: source .venv/bin/activate
-python -m pip install -e ".[dev]"
+uv sync --locked --all-extras
 
 # Deterministic offline reference case
 python scripts/run_case.py --synthetic
@@ -53,16 +54,34 @@ pytest -q
 ruff check src tests scripts
 ```
 
-The dependency ranges in pyproject.toml are minimum-version constraints, **not a complete lockfile**. For a forensic rerun, capture the exact Python version and resolved package versions (for example, python -m pip freeze) alongside the generated report. The project must not be described as bit-for-bit environment locked until a lockfile is committed and tested.
+The committed **uv.lock** pins the resolved Python dependency graph and package artifact hashes. Use `uv sync --locked --all-extras` for the tested project environment. The lockfile does not pin the operating-system image, system libraries, CPU, BLAS implementation or external data services; manifests record the observed Python/platform/package environment. This is environment reproducibility, not a promise of bitwise-identical floating-point output across machines.
 
 ## What has been checked
 
-- CI runs the test suite and Ruff on Python 3.11 and 3.12.
+- CI installs the committed lock with `uv sync --locked --all-extras`, then runs the test suite and Ruff on Python 3.11 and 3.12.
+- The deterministic synthetic case emits a closed SHA-256 evidence bundle; the Heston Fourier/QE-M smoke benchmark can optionally emit its own closed bundle with command, environment, seed lineage and all 16 call-level seeds.
 - Historical VaR / ES uses NumPy's empirical inverted-CDF quantile and integrates only the required fractional probability mass at the VaR boundary.
 - Heston tests cover characteristic-function normalization, the risk-neutral forward condition, a deterministic-variance Black–Scholes limit, put-call parity, bounds, QE variance moments and Monte Carlo diagnostics.
 - SSVI tests include static-arbitrage sufficient-region checks and synthetic calibration recovery.
 - POT-GPD reports a threshold grid, conditional-exceedance and full-sample IID bootstrap diagnostics, plus an opt-in stationary bootstrap for ordered historical losses. The stationary bootstrap assumes approximate weak stationarity and does not correct structural breaks, nonstationarity, threshold-grid choice or GPD model risk; independent Monte Carlo terminal paths remain IID bootstrap units.
 - FRED/EIA public-data ingestion has been run in GitHub Actions. That does not create a real portfolio or qualifying transaction history.
+
+## Reproducible Heston experiment bundle
+
+The Heston Fourier / QE-M benchmark preserves its normal report output and can additionally write a new, self-contained evidence bundle:
+
+```bash
+python scripts/run_heston_benchmark.py \
+  --paths 20000 \
+  --steps 96 \
+  --pilot-paths 2048 \
+  --seed 20261125 \
+  --output reports/generated/heston_benchmark.json \
+  --evidence-dir reports/generated/heston_benchmark_evidence
+python scripts/verify_evidence.py reports/generated/heston_benchmark_evidence/manifest.json
+```
+
+The bundle contains the exact benchmark report, detached manifest checksum, command and configuration, software environment, and root RNG metadata. The report records the six pricing seeds and ten time-step-convergence seeds actually passed to the Monte Carlo calls. Evidence generation is opt-in; it does not alter the model formulas, path budgets, random draws or the existing `--output` contract. The destination bundle directory must not already exist.
 
 ## SEC N-PORT disclosed holdings parser
 

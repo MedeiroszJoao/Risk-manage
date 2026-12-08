@@ -84,7 +84,8 @@ def main():
         market=build_synthetic_market_data(args.observations,args.seed); data_kind="synthetic"
         provenance={"data_classification":"synthetic_not_observed","seed":args.seed,"rows":len(market),
           "first_date":str(market.date.min().date()),"last_date":str(market.date.max().date()),
-          "generator":"riskmanage.fixtures.build_synthetic_market_data"}
+          "generator":"riskmanage.fixtures.build_synthetic_market_data",
+          "rng_provenance":market.attrs["rng_provenance"]}
     else:
         if not Path(args.data).exists():
             raise SystemExit(f"Market data not found at {args.data}. Run scripts/download_market_data.py or use --synthetic.")

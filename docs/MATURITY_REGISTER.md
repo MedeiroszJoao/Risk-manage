@@ -1,6 +1,6 @@
 # Maturity, scope and evidence register
 
-**Last reviewed:** 2026-11-27  
+**Last reviewed:** 2026-12-08  
 **Purpose:** prevent implemented code, synthetic reproduction, empirical evidence and regulatory validation from being conflated.
 
 ## Project identity
@@ -39,6 +39,14 @@ These states are not interchangeable. A test of a synthetic model is not an empi
 | IMCC / NMRF primitives | Formula primitives | Unit examples only | The current book lacks credit-spread factors, and the stress-period / group-level reduced-factor procedures are not implemented | Not a regulatory calculation |
 | Data ingestion | FRED/EIA pipelines and SEC N-PORT accession parser | Live FRED/EIA checks; N-PORT parser unit-tested against three position records transcribed from one official filing | Full quarterly N-PORT archive and complete filing not yet reconciled; no instrument-level return reconstruction | N-PORT holdings are not RFET evidence or bank desk positions |
 | Portfolio / HPL / RTPL | Yes, hypothetical constant-maturity test books | P&L reconciliation; analytic Black–Scholes vanna benchmark; finite-difference bump convergence; diagonal-versus-full-Hessian comparison | No real bank desk positions or APL | `full_hessian` includes mixed derivatives across the declared desk factors; one-day time-market cross derivatives and factors absent from the declared desk basis remain excluded. Regulatory backtest/PLA is incomplete |
+
+## Reproducibility and evidence infrastructure
+
+| Component | Implementation | Mathematical / computational evidence | Empirical status | Regulatory status |
+|---|---|---|---|---|
+| Reproducibility / evidence | Implemented research infrastructure | Versioned manifests, SHA-256 bundle verification and SeedSequence stream metadata; CI lockfile validation pending first green run | Not a data-validity claim; N-PORT remains a fund disclosure snapshot | Not assessed |
+
+The evidence layer records execution provenance and detects artifact mutation. It does not independently validate model assumptions, observed data, financial representativeness or regulatory compliance. See [REPRODUCIBILITY.md](REPRODUCIBILITY.md) for the claim taxonomy and reproduction protocol.
 
 ## Publicly disclosed fund-holdings track\n\nA first SEC N-PORT parsing path is implemented. Its test data contains three selected positions from one iShares Core S&P 500 ETF filing, not the complete holding set. The parser is not yet validated against an entire quarterly bulk archive or reconciled to every position in the original filing. The output is a point-in-time fund disclosure, not bank desk history, transactions or APL.\n\n## Critical omissions for a real desk-level validation
 
@@ -137,3 +145,13 @@ This is still a descriptive holdout ratio. At 97.5%, its tail is based on roughl
 The 250-observation disjoint holdout now includes a synchronized circular moving-block bootstrap on the 241 overlapping ten-day factor-loss vectors. All factor columns are resampled with the same block indices, preserving contemporaneous cross-factor dependence and local serial dependence. Percentile intervals are reported for block lengths 10, 20 and 40 ten-day observations, with seed and valid/failed replicate counts recorded.
 
 **Evidence scope:** the intervals are conditional on the factor set selected before the holdout and on the single observed holdout. They do not incorporate factor-selection uncertainty, model uncertainty, market-data uncertainty or regime uncertainty. The roughly six nominal 97.5% tail observations remain a severe finite-sample limitation. The bootstrap is a sensitivity diagnostic, not regulatory validation or proof of statistical significance.
+
+
+
+## Experiment evidence infrastructure — 2026-12-08
+
+The reproducibility layer now has a reusable closed-bundle finalizer for individual experiment runners. It stages declared source artifacts into a new sibling directory, generates the existing schema-version-1 manifest and detached SHA-256, verifies every declared byte and rejects undeclared files/symlinks, and publishes the final directory only after verification.
+
+The Heston Fourier / QE-M benchmark is the first integrated consumer. Its evidence bundle records the command, parsed run parameters, package/platform environment, Git/CI lineage, root seed metadata, synthetic-data classification and the report bytes. The report explicitly lists the 16 Monte Carlo call-level seeds (six pricing cases and ten time-step-convergence calls). Existing seed values and draws are preserved. CI validates and uploads the bundle on Python 3.11 and 3.12.
+
+**Evidence boundary:** this establishes software-level artifact fixity and provenance for the configured benchmark run. It does not authenticate the publisher, validate the Heston model against market observations, establish empirical pricing accuracy or upgrade the model's statistical/regulatory maturity. The bundle is not digitally signed or stored in an immutable external archive. Other experiment runners have not yet been migrated to the shared bundler.

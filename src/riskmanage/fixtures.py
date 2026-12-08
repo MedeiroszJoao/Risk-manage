@@ -2,6 +2,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from .data import validate_market_data
+from .randomness import create_rng
 
 
 def build_synthetic_market_data(n: int = 1800, seed: int = 20261124) -> pd.DataFrame:
@@ -11,7 +12,7 @@ def build_synthetic_market_data(n: int = 1800, seed: int = 20261124) -> pd.DataF
     """
     if n < 300:
         raise ValueError("at least 300 business-day observations are required")
-    rng = np.random.default_rng(seed)
+    rng, rng_metadata = create_rng(seed, bit_generator="PCG64")
     dates = pd.bdate_range("2016-01-04", periods=n)
     corr = np.array([
         [1.00, -0.55, 0.18, -0.10, 0.32, -0.06, -0.08],
@@ -54,4 +55,5 @@ def build_synthetic_market_data(n: int = 1800, seed: int = 20261124) -> pd.DataF
         "is_synthetic": True,
     })
     validate_market_data(frame)
+    frame.attrs["rng_provenance"] = rng_metadata
     return frame

@@ -53,23 +53,37 @@ Observe the FRED / source-provider terms for redistribution and derivative use. 
 
 ## SEC Form N-PORT disclosed fund holdings
 
-The repository includes a parser for the SEC's quarterly Form N-PORT flat-file data sets. The parser consumes the extracted `SUBMISSION`, `REGISTRANT`, `FUND_REPORTED_INFO`, `FUND_REPORTED_HOLDING` and `IDENTIFIERS` tables. It requires the caller to select one exact accession and, when the filing has multiple series rows, an exact series ID. When holdings cannot be linked unambiguously to that series, the parser fails closed instead of mixing funds. It does not silently choose among amendments or merge unrelated series.
+The parser consumes SEC quarterly flat-file data sets. The official SEC README specifies that releases are quarterly, consist of as-filed XML extracts and include amendments; the files may contain redundancies, inconsistencies and discrepancies. The selected filing is identified by exact accession, and the selected series is required where the filing contains more than one FUND_REPORTED_INFO row. The parser fails closed rather than mixing series when holdings cannot be linked unambiguously.
 
-Official sources:
-- SEC Form N-PORT Data Sets: https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets
-- SEC filing data set README / schemas: https://www.sec.gov/files/dera/data/form-n-port-data-sets/readme.pdf
-- Test filing (iShares Core S&P 500 ETF, report date 2026-06-30, accession 0002071691-26-019760): https://www.sec.gov/Archives/edgar/data/1100663/000207169126019760/xslFormNPORT-P_X01/primary_doc.xml
+The parser records:
+- exact accession and SUB_TYPE, classifying the selected submission as original, amendment or unknown without automatically replacing one accession with another;
+- REPORT_DATE (holdings as-of date) and FILING_DATE (filing date) as distinct fields;
+- registrant, series, position count, table filenames and per-table SHA-256 hashes;
+- optional original quarterly ZIP filename, byte size and SHA-256, plus source URL and SEC dataset release identifier;
+- optional `public_availability_timestamp` only when an independently sourced ISO-8601 timestamp, its source reference and retrieval timestamp are supplied; the time is normalized to UTC and copied into the top-level point-in-time field;
+- when the ZIP is supplied, proof that each selected extracted TSV matches exactly one member inside that ZIP byte-for-byte, with member path and digest recorded;
+- normalized positions CSV hash and a detached checksum for the snapshot manifest.
 
-Run the parser after extracting one official quarterly N-PORT data set:
+Run it with the original quarterly archive where available:
 
-```bash
+~~~bash
 python scripts/parse_sec_nport.py \
   --dataset-dir path/to/extracted_nport_quarter \
+  --source-archive 2026q3_nport.zip \
+  --source-url https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q3_nport.zip \
+  --dataset-release 2026q3 \
   --accession 0002071691-26-019760 \
   --series-id S000004310 \
   --output-dir data/processed/sec_nport/ivv_2026-06-30
-```
+~~~
 
-The output is a position-level CSV plus a manifest containing the selected accession, filing/report dates, fund/series metadata, SHA-256 hashes for each input table, selected holding count and SHA-256 for the normalized output. Local raw and processed data remain excluded from Git by `.gitignore`.
+If `--source-archive` is omitted, the parser records `source_archive.status = not_provided`; table hashes alone do not prove provenance to the original quarterly archive. When supplied, each selected extracted table must match its unique ZIP member; the manifest records that member path and hash. The SEC page's “Last Reviewed or Updated” date is not treated as a dataset publication timestamp. The parser never infers public availability from `REPORT_DATE` or `FILING_DATE`.
 
-**Interpretation boundary:** this produces a snapshot of positions disclosed by a registered fund, not a bank desk's actual positions, not a trade blotter, not daily position history and not Actual P&L. It does not generate market returns or a risk backtest by itself. Reconstructing historical P&L requires appropriately licensed instrument-level market data, corporate-action/contract handling, point-in-time identifiers, and subsequent portfolio snapshots. The exact accession matters because amendments are separate as-filed submissions. The SEC data sets are supplied by filers and may contain extraction errors; verify any material result against the original filing.
+**Point-in-time limitation:** the SEC flat-file SUBMISSION schema exposes filing and report dates, but not the EDGAR acceptance timestamp or the quarterly dataset publication timestamp. `acceptance_datetime` remains null because the parser does not retrieve EDGAR acceptance metadata. `public_availability_timestamp` remains null unless the caller supplies an independently sourced `--dataset-published-at` together with `--dataset-published-at-source` and `--dataset-published-at-retrieved-at`. The timestamp must include a timezone and is normalized to UTC. Never treat `REPORT_DATE` or `FILING_DATE` as the bulk release's public availability time.
+
+**Interpretation boundary:** these data are snapshots of positions disclosed by registered funds. They are not bank desk positions, transaction-level histories, daily positions, actual P&L (APL), qualifying RFET evidence or regulatory FRTB IMA validation. The test fixture includes three positions only; it is not a complete ETF portfolio. Reconcile material outputs to the original filing XML, especially for amendments, multi-series filers, derivative schedules, currencies and identifiers.
+
+Official sources:
+- SEC Form N-PORT Data Sets: https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets
+- SEC flat-file schema and field definitions: https://www.sec.gov/files/nport_readme.pdf
+- SEC EDGAR filing XML technical specifications: https://www.sec.gov/info/edgar/specifications/form-n-port-xml-tech-specs-1.4.htm

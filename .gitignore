@@ -25,3 +25,8 @@ __pycache__/
 # Editor / OS artifacts
 .DS_Store
 Thumbs.db
+
+# Local Python build artifacts
+*.egg-info/
+build/
+dist/

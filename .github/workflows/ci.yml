@@ -20,43 +20,121 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: ${{ matrix.python-version }}
-          cache: pip
-      - name: Install package
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -e ".[dev]"
+      - name: Install pinned uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.13.13"
+          activate-environment: true
+          enable-cache: true
+      - name: Install locked project environment
+        run: uv sync --locked --all-extras
       - name: Test
         run: pytest -q
       - name: Lint
         run: ruff check src tests scripts
       - name: Run deterministic case
-        run: python scripts/run_case.py --synthetic
-      - name: Upload deterministic research outputs
-        uses: actions/upload-artifact@v4
+        run: python scripts/run_case.py --synthetic --seed 20261124 --observations 1800
+      - name: Build and verify deterministic evidence bundle
+        env:
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          python scripts/build_evidence_manifest.py --bundle-dir reports/generated --experiment-id frtb-ima-synthetic-case --seed 20261124 --parameters '{"synthetic": true, "observations": 1800}' --command 'python scripts/run_case.py --synthetic --seed 20261124 --observations 1800'
+          python scripts/verify_evidence.py reports/generated/manifest.json
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          manifest = json.loads(Path("reports/generated/manifest.json").read_text(encoding="utf-8"))
+          rng = manifest["rng"]
+          required = {"seed", "seed_entropy", "bit_generator", "spawn_key", "pool_size", "numpy_version"}
+          assert required.issubset(rng), f"missing RNG provenance: {sorted(required - set(rng))}"
+          recorded_rng = manifest["data_provenance"]["rng_provenance"]
+          for key in ("bit_generator", "seed_entropy", "spawn_key", "pool_size", "numpy_version"):
+              assert rng[key] == recorded_rng[key], f"manifest/data RNG mismatch: {key}"
+          assert manifest["code"]["working_tree_state"] == "clean"
+          assert manifest["code"]["uncommitted_paths"] == []
+          assert manifest["code"]["git_commit"] == manifest["ci"]["GITHUB_SHA"]
+          for key in ("GITHUB_PR_HEAD_SHA", "GITHUB_PR_BASE_SHA"):
+              expected = os.environ.get(key)
+              if expected:
+                  assert manifest["ci"][key] == expected
+          print("Evidence manifest provenance assertions passed")
+          PY
+      - name: Upload deterministic evidence bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: deterministic-case-output-py${{ matrix.python-version }}
+          name: deterministic-evidence-bundle-py${{ matrix.python-version }}
           path: reports/generated/
           if-no-files-found: error
           retention-days: 30
       - name: Run Heston Fourier / QE-M benchmark
+        env:
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GITHUB_PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          python scripts/run_heston_benchmark.py --paths 4000 --steps 32 --pilot-paths 512 --output /tmp/heston_benchmark.json
+          python scripts/run_heston_benchmark.py --paths 4000 --steps 32 --pilot-paths 512 --output /tmp/heston_benchmark.json --evidence-dir /tmp/heston_benchmark_evidence
           python -m json.tool /tmp/heston_benchmark.json > /dev/null
+          python scripts/verify_evidence.py /tmp/heston_benchmark_evidence/manifest.json
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          report = json.loads(Path("/tmp/heston_benchmark.json").read_text(encoding="utf-8"))
+          bundle = Path("/tmp/heston_benchmark_evidence")
+          manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+          schedule = report["random_number_generation"]["seed_schedule"]
+          pricing = report["cases"]
+          convergence = report["time_step_convergence"]
+          seeds = [row["seed"] for row in pricing] + [row["seed"] for row in convergence]
+
+          assert len(pricing) == 6 and len(convergence) == 10
+          assert len(seeds) == 16 and len(set(seeds)) == 16
+          assert [row["seed"] for row in pricing] == [row["seed"] for row in schedule["pricing_calls"]]
+          assert [row["seed"] for row in convergence] == [row["seed"] for row in schedule["time_step_convergence_calls"]]
+          assert manifest["rng"] == report["random_number_generation"]
+          assert manifest["rng"]["bit_generator"] == report["random_number_generation"]["bit_generator"]
+          assert manifest["parameters"]["seed_schedule"] == schedule
+          assert manifest["data_provenance"]["market_data_input_consumed"] is False
+          assert manifest["code"]["git_commit"] == os.environ["GITHUB_SHA"]
+          assert manifest["code"]["working_tree_state"] == "clean"
+          assert manifest["code"]["uncommitted_paths"] == []
+          for key in ("GITHUB_PR_HEAD_SHA", "GITHUB_PR_BASE_SHA"):
+              expected = os.environ.get(key)
+              if expected:
+                  assert manifest["ci"][key] == expected
+
+          artifact = manifest["artifacts"]
+          assert len(artifact) == 1 and artifact[0]["path"] == "heston_benchmark.json"
+          report_bytes = (bundle / "heston_benchmark.json").read_bytes()
+          assert hashlib.sha256(report_bytes).hexdigest() == artifact[0]["sha256"]
+          print("Heston evidence bundle and all 16 call-level seeds verified")
+          PY
       - name: Upload Heston benchmark report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-benchmark-python-${{ matrix.python-version }}
           path: /tmp/heston_benchmark.json
+      - name: Upload Heston benchmark evidence bundle
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: heston-benchmark-evidence-python-${{ matrix.python-version }}
+          path: /tmp/heston_benchmark_evidence/
+          if-no-files-found: error
+          retention-days: 30
       - name: Run replicated Heston QE-M discretization study (CI smoke)
         run: |
           python scripts/run_heston_qem_replicated_convergence.py --paths 512 --pilot-paths 128 --replicates 3 --steps 4 8 16 --seed 20261208 --output /tmp/heston_qem_replicated_convergence.json
           python -m json.tool /tmp/heston_qem_replicated_convergence.json > /dev/null
       - name: Upload replicated QE-M convergence report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-qem-replicated-convergence-python-${{ matrix.python-version }}
           path: /tmp/heston_qem_replicated_convergence.json
@@ -65,7 +143,7 @@ jobs:
           python scripts/run_heston_calibration.py --objective mid --starts 2 --max-nfev 40 --output /tmp/heston_calibration.json
           python -m json.tool /tmp/heston_calibration.json > /dev/null
       - name: Upload Heston calibration report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-calibration-python-${{ matrix.python-version }}
           path: /tmp/heston_calibration.json
@@ -74,7 +152,7 @@ jobs:
           python scripts/run_heston_greeks.py --paths 5000 --steps 32 --output /tmp/heston_greeks.json
           python -m json.tool /tmp/heston_greeks.json > /dev/null
       - name: Upload Heston Greeks report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-greeks-python-${{ matrix.python-version }}
           path: /tmp/heston_greeks.json
@@ -83,7 +161,7 @@ jobs:
           python scripts/run_heston_delta_hedging.py --paths 500 --steps 6 --cost-bps 2 --output /tmp/heston_delta_hedging.json
           python -m json.tool /tmp/heston_delta_hedging.json > /dev/null
       - name: Upload Heston delta-hedging report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-delta-hedging-python-${{ matrix.python-version }}
           path: /tmp/heston_delta_hedging.json
@@ -92,7 +170,7 @@ jobs:
           python scripts/run_heston_qmc_benchmark.py --sobol-power 7 --scrambles 4 --steps 16 --output /tmp/heston_qmc_benchmark.json
           python -m json.tool /tmp/heston_qmc_benchmark.json > /dev/null
       - name: Upload Heston randomized QMC report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-rqmc-python-${{ matrix.python-version }}
           path: /tmp/heston_qmc_benchmark.json
@@ -101,7 +179,7 @@ jobs:
           python scripts/run_heston_uncertainty.py --replicates 3 --profile-points 3 --starts 1 --max-nfev 80 --bootstrap-max-nfev 80 --output /tmp/heston_parameter_uncertainty.json
           python -m json.tool /tmp/heston_parameter_uncertainty.json > /dev/null
       - name: Upload Heston uncertainty report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-parameter-uncertainty-python-${{ matrix.python-version }}
           path: /tmp/heston_parameter_uncertainty.json
@@ -110,7 +188,7 @@ jobs:
           python scripts/run_heston_hedge_uncertainty.py --bootstrap-replicates 3 --paths 150 --steps 3 --confidence 0.90 --output /tmp/heston_hedge_parameter_uncertainty.json
           python -m json.tool /tmp/heston_hedge_parameter_uncertainty.json > /dev/null
       - name: Upload Heston hedge parameter-uncertainty report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-hedge-uncertainty-python-${{ matrix.python-version }}
           path: /tmp/heston_hedge_parameter_uncertainty.json
@@ -119,7 +197,7 @@ jobs:
           python scripts/run_heston_nested_hedge_risk.py --bootstrap-replicates 3 --scenario-replicates 2 --paths 120 --steps 2 --confidence 0.90 --output /tmp/heston_nested_hedge_risk.json
           python -m json.tool /tmp/heston_nested_hedge_risk.json > /dev/null
       - name: Upload crossed Heston hedge-risk decomposition
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-nested-hedge-risk-python-${{ matrix.python-version }}
           path: /tmp/heston_nested_hedge_risk.json
@@ -128,7 +206,7 @@ jobs:
           python scripts/run_heston_hedge_evt.py --paths 500 --steps 6 --cost-bps 2 --confidence-levels 0.975 --thresholds 0.90 0.95 --min-exceedances 20 --bootstrap 2 --full-sample-bootstrap 2 --output /tmp/heston_hedge_evt.json
           python -m json.tool /tmp/heston_hedge_evt.json > /dev/null
       - name: Upload Heston hedge EVT report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: heston-hedge-evt-python-${{ matrix.python-version }}
           path: /tmp/heston_hedge_evt.json
