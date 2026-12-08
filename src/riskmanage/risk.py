@@ -99,7 +99,24 @@ def historical_var_es(losses, confidence=0.975):
 
 
 def rolling_historical_var(losses, window=250, confidence=0.99):
-    """One-step-ahead VaR using only the preceding window of trading observations."""
+    """One-step-ahead VaR using only the preceding window of trading observations.
+
+    If losses is a pandas Series, its index and name are preserved. A datetime
+    index must be valid, unique and increasing so forecasts remain attached to
+    their original observation dates.
+    """
+    series_index = losses.index if isinstance(losses, pd.Series) else None
+    series_name = losses.name if isinstance(losses, pd.Series) else None
+    if isinstance(series_index, pd.DatetimeIndex):
+        if (
+            series_index.hasnans
+            or series_index.has_duplicates
+            or not series_index.is_monotonic_increasing
+        ):
+            raise ValueError(
+                "losses Series datetime index must be valid, unique and increasing"
+            )
+
     x = _finite_vector(losses, "loss series")
     window = _strict_integer(window, "window", minimum=20)
     confidence = _confidence_level(confidence)
@@ -113,7 +130,7 @@ def rolling_historical_var(losses, window=250, confidence=0.99):
             confidence,
             method=EMPIRICAL_QUANTILE_METHOD,
         )
-    return pd.Series(out)
+    return pd.Series(out, index=series_index, name=series_name)
 
 
 def _ten_day_losses(daily_losses, horizon=10):
