@@ -98,6 +98,14 @@ def _validate_observation_dates(
         raise ValueError(
             "observation_dates are required for the stationary bootstrap"
         )
+    raw_dates = np.asarray(observation_dates, dtype=object)
+    if any(
+        isinstance(value, (bool, np.bool_, int, np.integer, float, np.floating))
+        for value in raw_dates.flat
+    ):
+        raise ValueError(
+            "observation_dates must contain explicit date/timestamp values, not numeric values"
+        )
     try:
         dates = pd.DatetimeIndex(
             pd.to_datetime(observation_dates, errors="raise", utc=True)
@@ -115,6 +123,7 @@ def _validate_observation_dates(
             "observation_dates must be valid, unique and strictly increasing"
         )
     return dates
+
 
 def _strict_probability_tuple(values, name: str, lower: float, upper: float) -> tuple[float, ...]:
     objects = np.asarray(values, dtype=object)
@@ -441,6 +450,9 @@ def _bootstrap_full_loss_sample(
         result.update(
             {
                 "method": "stationary_bootstrap",
+                "method_reference": (
+                    "Politis and Romano (1994), DOI: 10.1080/01621459.1994.10476870"
+                ),
                 "mean_block_length_observations": float(mean_block_length),
                 "uncertainty_boundary": (
                     "Stationary bootstrap of the complete ordered loss sequence using circular "
@@ -651,6 +663,9 @@ def fit_pot_gpd_tail_risk(
                 )
             row["full_sample_stationary_bootstrap"] = {
                 "method": "stationary_bootstrap",
+                "method_reference": (
+                    "Politis and Romano (1994), DOI: 10.1080/01621459.1994.10476870"
+                ),
                 "block_length_unit": "observations",
                 "requested_replicates_per_block_length": int(
                     n_full_sample_stationary_bootstrap
