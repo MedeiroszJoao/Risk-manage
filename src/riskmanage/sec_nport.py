@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 from typing import Any
+import zipfile
 
 
 TABLES = {
@@ -105,6 +106,60 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _verify_archive_members(
+    archive_path: Path,
+    table_paths: dict[str, Path],
+) -> dict[str, dict[str, str]]:
+    """Prove each selected extracted TSV is byte-identical to one ZIP member."""
+    try:
+        archive = zipfile.ZipFile(archive_path, mode="r")
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise ValueError("source archive is not a valid ZIP") from exc
+
+    verified: dict[str, dict[str, str]] = {}
+    with archive:
+        members = [info for info in archive.infolist() if not info.is_dir()]
+        for key, table_path in table_paths.items():
+            expected_stem = TABLES[key]
+            matches = [
+                info
+                for info in members
+                if (
+                    Path(info.filename).stem.upper() == expected_stem
+                    or Path(info.filename).stem.upper().endswith("_" + expected_stem)
+                )
+            ]
+            if len(matches) != 1:
+                raise ValueError(
+                    f"expected exactly one {expected_stem} member in source archive, "
+                    f"found {len(matches)}"
+                )
+
+            member = matches[0]
+            digest = hashlib.sha256()
+            try:
+                with archive.open(member, mode="r") as handle:
+                    for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                        digest.update(chunk)
+            except (OSError, RuntimeError, EOFError, zipfile.BadZipFile) as exc:
+                raise ValueError(
+                    f"could not read source archive member: {member.filename}"
+                ) from exc
+
+            member_digest = digest.hexdigest()
+            if member_digest != _sha256(table_path):
+                raise ValueError(
+                    "extracted table does not match source archive member: "
+                    f"{table_path.name} != {member.filename}"
+                )
+            verified[key] = {
+                "member": member.filename,
+                "sha256": member_digest,
+            }
+
+    return verified
+
+
 def parse_nport_dataset(
     dataset_dir: str | Path,
     accession: str,
@@ -154,6 +209,11 @@ def parse_nport_dataset(
         key: _find_table(root, table_name)
         for key, table_name in TABLES.items()
     }
+    if archive_metadata["status"] == "hashed":
+        archive_metadata["verified_table_members"] = _verify_archive_members(
+            Path(source_archive).expanduser().resolve(strict=True),
+            table_paths,
+        )
     for key in ("submission", "registrant", "fund_info", "holdings"):
         if not any(True for _ in _iter_tsv(table_paths[key])):
             raise ValueError(f"{table_paths[key].name} is empty")
@@ -336,7 +396,7 @@ def parse_nport_dataset(
         )
 
     manifest = {
-        "schema": "sec_nport_extracted_tsv_v2",
+        "schema": "sec_nport_extracted_tsv_v3",
         "source": "SEC Form N-PORT Data Sets",
         "source_archive": archive_metadata,
         "accession_number": submission["ACCESSION_NUMBER"],

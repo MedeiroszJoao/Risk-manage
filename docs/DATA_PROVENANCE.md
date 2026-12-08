@@ -59,7 +59,8 @@ The parser records:
 - exact accession and SUB_TYPE, classifying the selected submission as original, amendment or unknown without automatically replacing one accession with another;
 - REPORT_DATE (holdings as-of date) and FILING_DATE (filing date) as distinct fields;
 - registrant, series, position count, table filenames and per-table SHA-256 hashes;
-- optional original quarterly ZIP filename, byte size and SHA-256, plus source URL, SEC dataset release identifier and independently sourced dataset publication timestamp;
+- optional original quarterly ZIP filename, byte size and SHA-256, plus source URL and SEC dataset release identifier;
+- when the ZIP is supplied, proof that each selected extracted TSV matches exactly one member inside that ZIP byte-for-byte, with member path and digest recorded;
 - normalized positions CSV hash and a detached checksum for the snapshot manifest.
 
 Run it with the original quarterly archive where available:
@@ -67,16 +68,15 @@ Run it with the original quarterly archive where available:
 ~~~bash
 python scripts/parse_sec_nport.py \
   --dataset-dir path/to/extracted_nport_quarter \
-  --source-archive path/to/sec_nport_quarter.zip \
-  --source-url https://www.sec.gov/files/dera/data/nport_quarter.zip \
+  --source-archive 2026q2_nport.zip \
+  --source-url https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q2_nport.zip \
   --dataset-release 2026q2 \
-  --dataset-published-at 2026-09-30T12:00:00Z \
   --accession 0002071691-26-019760 \
   --series-id S000004310 \
   --output-dir data/processed/sec_nport/ivv_2026-06-30
 ~~~
 
-If --source-archive is omitted, the parser records source_archive.status = not_provided; hashes for the five selected tables do not prove the provenance of the original quarterly archive or the other SEC tables.
+If --source-archive is omitted, the parser records source_archive.status = not_provided; table hashes alone do not prove provenance to the original quarterly archive. When supplied, each selected extracted table must match its unique ZIP member; the manifest records that member path and hash. The SEC page's “Last Reviewed or Updated” date is not treated as a dataset publication timestamp, so publication and EDGAR acceptance timestamps remain null unless independently sourced.
 
 **Point-in-time limitation:** the SEC flat-file SUBMISSION schema exposes filing and report dates, but not the EDGAR acceptance timestamp or the quarterly dataset publication timestamp. The parser leaves acceptance_datetime and public_availability_timestamp null rather than guessing. Obtain those availability timestamps independently before using the filing in a historical information set. Never treat REPORT_DATE as the date the holdings became public.
 

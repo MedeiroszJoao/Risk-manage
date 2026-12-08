@@ -73,22 +73,21 @@ Example:
 ~~~bash
 python scripts/parse_sec_nport.py \
   --dataset-dir path/to/extracted_nport_quarter \
-  --source-archive path/to/sec_nport_quarter.zip \
-  --source-url https://www.sec.gov/files/dera/data/nport_quarter.zip \
+  --source-archive 2026q2_nport.zip \
+  --source-url https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q2_nport.zip \
   --dataset-release 2026q2 \
-  --dataset-published-at 2026-09-30T12:00:00Z \
   --accession 0002071691-26-019760 \
   --series-id S000004310 \
   --output-dir data/processed/sec_nport/ivv_2026-06-30
 ~~~
 
-The SEC quarterly flat files are as-filed extracts and include amendments. The parser classifies the selected row from **SUB_TYPE** but never silently replaces an original filing with an amendment or combines separate accessions. Archive hashing is optional for backward-compatible local parsing, but a result without the original archive hash is explicitly marked **not_provided**.
+The SEC quarterly flat files are as-filed extracts and include amendments. The parser classifies the selected row from **SUB_TYPE** but never silently replaces an original filing with an amendment or combines separate accessions. When an original ZIP is supplied, the parser verifies that each of the five selected extracted TSV files is byte-identical to exactly one matching member inside that ZIP. A mismatch, missing or ambiguous member, or invalid ZIP fails closed. Archive hashing is optional for backward-compatible local parsing; a result without the original archive hash is explicitly marked **not_provided**.
 
 Important date distinction:
 
 - **REPORT_DATE** is the date the holdings are reported as of.
 - **FILING_DATE** is the filing date.
-- EDGAR acceptance timestamp and the quarterly bulk-data publication timestamp are separate availability metadata. They are not inferred from **REPORT_DATE** or **FILING_DATE** and are not present in the parser's flat-file **SUBMISSION** schema.
+- EDGAR acceptance timestamp and the quarterly bulk-data publication timestamp are separate availability metadata. They are not inferred from **REPORT_DATE** or **FILING_DATE** and are not present in the parser's flat-file **SUBMISSION** schema. The SEC page's “Last Reviewed or Updated” date is not a dataset publication timestamp.
 - For a point-in-time backtest, the information set cannot include holdings before the relevant public filing/dataset release was available. Use a separately sourced acceptance/publication timestamp and retain its source and retrieval time.
 
 N-PORT is a registered fund holdings disclosure, not a bank trading book, transaction tape, daily history, APL or RFET evidence. A three-position fixture is a parser test, not full-portfolio empirical validation. Reconcile material samples to original filing XML and account for amendments, share classes, derivatives, identifiers, missing/nullable fields, foreign currencies, securities lending and disclosure timing.

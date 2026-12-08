@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 from pathlib import Path
 import zipfile
+import zipfile
 
 import pytest
 
@@ -186,9 +187,8 @@ def test_nport_manifest_hashes_original_archive_and_preserves_publication_metada
         nport_dataset,
         ACCESSION,
         source_archive=archive,
-        source_url="https://www.sec.gov/files/dera/data/nport_2026q2.zip",
+        source_url="https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q2_nport.zip",
         dataset_release="2026q2",
-        dataset_published_at="2026-09-30T12:00:00Z",
     )
 
     assert len(positions) == 3
@@ -227,6 +227,29 @@ def test_nport_archive_path_must_exist(nport_dataset: Path, tmp_path: Path):
             ACCESSION,
             source_archive=tmp_path / "missing.zip",
         )
+
+
+def test_nport_rejects_extracted_table_not_matching_source_archive(
+    nport_dataset: Path, tmp_path: Path
+):
+    archive = tmp_path / "mismatched_nport.zip"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zipped:
+        for table in sorted(nport_dataset.glob("*.tsv")):
+            payload = table.read_bytes()
+            if table.name == "SUBMISSION.tsv":
+                payload = payload.replace(b"2026-08-25", b"2026-08-26")
+            zipped.writestr(table.name, payload)
+
+    with pytest.raises(ValueError, match="does not match source archive member"):
+        parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
+
+
+def test_nport_rejects_invalid_source_archive(nport_dataset: Path, tmp_path: Path):
+    archive = tmp_path / "not_a_zip.zip"
+    archive.write_bytes(b"not a zip archive")
+
+    with pytest.raises(ValueError, match="not a valid ZIP"):
+        parse_nport_dataset(nport_dataset, ACCESSION, source_archive=archive)
 
 
 def test_nport_rejects_extracted_table_not_matching_source_archive(
