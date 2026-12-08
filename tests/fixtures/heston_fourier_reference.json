@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "reference_method": "Independent high-precision affine Riccati ODE solved with mpmath.odefun for characteristic-function samples; separately implemented high-precision Heston closed-form characteristic function and split-interval mpmath.quad for Lewis price references.",
+  "characteristic_function_maturity_years": 1.25,
+  "precision_decimal_digits": 50,
+  "parameter_sets": {
+    "feller_satisfied": {"spot": 100.0, "variance0": 0.04, "mean_reversion": 2.0, "long_run_variance": 0.05, "vol_of_variance": 0.25, "correlation": -0.65, "risk_free_rate": 0.03, "dividend_yield": 0.01},
+    "feller_violating": {"spot": 100.0, "variance0": 0.04, "mean_reversion": 1.5, "long_run_variance": 0.04, "vol_of_variance": 0.5, "correlation": -0.7, "risk_free_rate": 0.03, "dividend_yield": 0.01}
+  },
+  "characteristic_function_references": {
+    "feller_satisfied": [
+      {"frequency_real":"0.1","frequency_imag":"0.0","expected_real":"0.895724884992064732910750786546660899051164763","expected_imag":"0.443923166494418328686488598355116980009814147"},
+      {"frequency_real":"0.1","frequency_imag":"-0.5","expected_real":"8.99322225451920094593774962173735912648559465","expected_imag":"4.48993290310726245076439678405202440057256996"},
+      {"frequency_real":"1.0","frequency_imag":"0.0","expected_real":"-0.10606386693020113074223958078506006763197107","expected_imag":"-0.96430334447071789718531686492126335930951399"},
+      {"frequency_real":"1.0","frequency_imag":"-0.5","expected_real":"-0.785945433862958734504074111587620457280370088","expected_imag":"-9.74439415795684821273822238325886358813941878"},
+      {"frequency_real":"5.0","frequency_imag":"0.0","expected_real":"-0.185980961847469966491757041406684662191711215","expected_imag":"-0.464913989541593877042491332953310966782541269"},
+      {"frequency_real":"5.0","frequency_imag":"-0.5","expected_real":"-1.34141137597643887205041479963002190420823967","expected_imag":"-5.09050701893862522208375325301007030716774141"},
+      {"frequency_real":"12.0","frequency_imag":"0.0","expected_real":"0.0487504263877319151462178331552009712696570212","expected_imag":"0.00842978103008071906588447767336160882503408705"},
+      {"frequency_real":"12.0","frequency_imag":"-0.5","expected_real":"0.529294946608896539682405536592098562111215092","expected_imag":"0.198364691355283927933884337217829399327300552"}
+    ],
+    "feller_violating": [
+      {"frequency_real":"0.1","frequency_imag":"0.0","expected_real":"0.895566288130361439473790169434013586290849538","expected_imag":"0.444288642868593636182856066124896523362461453"},
+      {"frequency_real":"0.1","frequency_imag":"-0.5","expected_real":"9.00428814341093016364545127132328955169622094","expected_imag":"4.49588607766069212139786638168834918328864478"},
+      {"frequency_real":"1.0","frequency_imag":"0.0","expected_real":"-0.100259899943591475817776887656859299721479281","expected_imag":"-0.967528029246705049799386810601283356910617928"},
+      {"frequency_real":"1.0","frequency_imag":"-0.5","expected_real":"-0.774061164590951461903558626661529701973491249","expected_imag":"-9.80904445414940223887969382774299194002294376"},
+      {"frequency_real":"5.0","frequency_imag":"0.0","expected_real":"-0.166914369659834364533610592587661486549369172","expected_imag":"-0.608422279353275544403572152015525343090390253"},
+      {"frequency_real":"5.0","frequency_imag":"-0.5","expected_real":"-1.34934341495052655227942405928091901437556983","expected_imag":"-6.54178613158039402452761682493944366834295226"},
+      {"frequency_real":"12.0","frequency_imag":"0.0","expected_real":"0.235163181810309976183281624470267067891695189","expected_imag":"-0.000232532903812644602944822466779413773612408821"},
+      {"frequency_real":"12.0","frequency_imag":"-0.5","expected_real":"2.5462671820918765413240359151285784336597167","expected_imag":"0.184320098217165919051596210160578129737864454"}
+    ]
+  },
+  "fourier_price_references": [
+    {"case_id":"baseline_atm_short","parameter_set":"feller_satisfied","strike":"100","maturity_years":"0.5","expected_call_price":"6.25052138097333120321217175400159846025872757","integration_cutoff":320,"cutoff_160_abs_difference":"1.42616396744e-20"},
+    {"case_id":"feller_satisfied_otm_mid","parameter_set":"feller_satisfied","strike":"110","maturity_years":"1.0","expected_call_price":"4.88863805079648569841917381806574488488977894","integration_cutoff":320,"cutoff_160_abs_difference":"1.64220557908e-30"},
+    {"case_id":"feller_satisfied_itm_long","parameter_set":"feller_satisfied","strike":"90","maturity_years":"2.0","expected_call_price":"19.1892914805045035032202436085234415057153675","integration_cutoff":320,"cutoff_160_abs_difference":"0.0"},
+    {"case_id":"feller_violating_atm_short","parameter_set":"feller_violating","strike":"100","maturity_years":"0.5","expected_call_price":"5.6768460211254590564839873944791322519445918","integration_cutoff":320,"cutoff_160_abs_difference":"7.89719594918e-11"},
+    {"case_id":"feller_violating_otm_mid","parameter_set":"feller_violating","strike":"110","maturity_years":"1.0","expected_call_price":"3.30626086339003785195586870268506217382771363","integration_cutoff":320,"cutoff_160_abs_difference":"1.93803961099e-12"},
+    {"case_id":"feller_violating_itm_long","parameter_set":"feller_violating","strike":"90","maturity_years":"2.0","expected_call_price":"18.2479574489977741991452511953054569208654941","integration_cutoff":320,"cutoff_160_abs_difference":"6.00643451327e-19"}
+  ],
+  "provenance": {
+    "ode": "D' = 0.5*xi^2*D^2 + (rho*xi*i*u-kappa)*D - 0.5*(u^2+i*u); C' = kappa*theta*D; D(0)=C(0)=0.",
+    "price_formula": "Lewis square-root inversion: S exp(-qT) - sqrt(S K) exp(-rT)/pi * integral_0^infinity Re(exp(i x log(S/K))*phi(x-i/2)*exp(-i(x-i/2)log(S))/(x^2+1/4)) dx.",
+    "mpmath_version": "1.3.0",
+    "working_precision_digits": 50,
+    "integration_cutoffs_compared": [160,320],
+    "integration_cutoff_max": 320,
+    "frequency_grid_real_and_lewis": [0.1,1,5,12]
+  }
+}
