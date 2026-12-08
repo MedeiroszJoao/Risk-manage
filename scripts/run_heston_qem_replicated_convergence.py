@@ -86,6 +86,25 @@ def _summarize_replicates(
     )
     centered_variance = float(np.mean((prices - np.mean(prices)) ** 2))
     rmse = float(math.sqrt(np.mean((prices - reference_price) ** 2)))
+    coverage_mask = (
+        (run_intervals[:, 0] <= reference_price)
+        & (reference_price <= run_intervals[:, 1])
+    )
+    coverage_successes = int(np.count_nonzero(coverage_mask))
+    coverage_rate = coverage_successes / count
+    wilson_z = 1.959963984540054
+    wilson_denominator = 1.0 + wilson_z**2 / count
+    wilson_center = (
+        coverage_rate + wilson_z**2 / (2.0 * count)
+    ) / wilson_denominator
+    wilson_half_width = (
+        wilson_z
+        * math.sqrt(
+            coverage_rate * (1.0 - coverage_rate) / count
+            + wilson_z**2 / (4.0 * count**2)
+        )
+        / wilson_denominator
+    )
 
     return {
         "replicates": count,
@@ -107,12 +126,13 @@ def _summarize_replicates(
             "within_replication_price_dispersion": centered_variance,
             "identity_residual": float(rmse**2 - bias**2 - centered_variance),
         },
-        "run_interval_reference_coverage": float(
-            np.mean(
-                (run_intervals[:, 0] <= reference_price)
-                & (reference_price <= run_intervals[:, 1])
-            )
-        ),
+        "run_interval_reference_coverage": float(coverage_rate),
+        "run_interval_reference_coverage_successes": coverage_successes,
+        "run_interval_reference_coverage_wilson_95_interval": [
+            float(max(0.0, wilson_center - wilson_half_width)),
+            float(min(1.0, wilson_center + wilson_half_width)),
+        ],
+        "run_interval_reference_coverage_confidence_level": 0.95,
         "nominal_run_interval_confidence_level": float(confidence_level),
         "mean_stock_martingale_relative_error": float(np.mean(stock_errors)),
         "replications": observations,
@@ -154,7 +174,7 @@ def run_study(args: argparse.Namespace) -> dict:
             observations = []
             for replicate in range(args.replicates):
                 child = next(child_sequences)
-                replicate_seed = int(child.generate_state(1, dtype=np.uint32)[0])
+                replicate_seed = int(child.generate_state(1, dtype=np.uint64)[0])
                 result = heston_monte_carlo_price(
                     strike,
                     maturity,
