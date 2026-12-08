@@ -302,6 +302,7 @@ def test_pot_gpd_stationary_bootstrap_requires_observation_dates():
         ["2020-01-01", "not-a-date"] + list(
             pd.date_range("2020-01-03", periods=98, freq="D")
         ),
+        list(range(100)),
     ],
 )
 def test_pot_gpd_stationary_bootstrap_rejects_invalid_observation_dates(dates):
@@ -366,4 +367,63 @@ def test_pot_gpd_stationary_bootstrap_rejects_invalid_block_configuration(
             stationary_mean_block_lengths=block_lengths,
             observation_dates=dates,
         )
+
+def test_pot_gpd_stationary_bootstrap_reproducible_for_fixed_seed():
+    losses = genpareto.rvs(
+        c=0.25, loc=0.0, scale=1.1, size=1_500,
+        random_state=np.random.default_rng(119),
+    )
+    dates = pd.bdate_range("2017-01-03", periods=losses.size)
+
+    options = {
+        "confidence_levels": (0.975,),
+        "threshold_quantiles": (0.90,),
+        "n_bootstrap": 0,
+        "n_full_sample_bootstrap": 0,
+        "n_full_sample_stationary_bootstrap": 3,
+        "stationary_mean_block_lengths": (5.0, 10.0),
+        "observation_dates": dates,
+        "seed": 120,
+    }
+    first = fit_pot_gpd_tail_risk(losses, **options)
+    second = fit_pot_gpd_tail_risk(losses, **options)
+
+    assert (
+        first["threshold_fits"][0]["full_sample_stationary_bootstrap"]
+        == second["threshold_fits"][0]["full_sample_stationary_bootstrap"]
+    )
+
+
+def test_pot_gpd_stationary_bootstrap_does_not_perturb_existing_iid_streams():
+    losses = genpareto.rvs(
+        c=0.25, loc=0.0, scale=1.1, size=1_500,
+        random_state=np.random.default_rng(121),
+    )
+    dates = pd.bdate_range("2018-01-02", periods=losses.size)
+
+    iid_options = {
+        "confidence_levels": (0.975,),
+        "threshold_quantiles": (0.90,),
+        "n_bootstrap": 0,
+        "n_full_sample_bootstrap": 3,
+        "seed": 122,
+    }
+    iid_only = fit_pot_gpd_tail_risk(losses, **iid_options)
+    with_stationary = fit_pot_gpd_tail_risk(
+        losses,
+        **iid_options,
+        n_full_sample_stationary_bootstrap=2,
+        stationary_mean_block_lengths=(8.0,),
+        observation_dates=dates,
+    )
+
+    iid_row = iid_only["threshold_fits"][0]
+    stationary_row = with_stationary["threshold_fits"][0]
+    assert (
+        iid_row["full_sample_iid_bootstrap"]
+        == stationary_row["full_sample_iid_bootstrap"]
+    )
+    assert "full_sample_stationary_bootstrap" not in iid_row
+    assert "full_sample_stationary_bootstrap" in stationary_row
+
 
