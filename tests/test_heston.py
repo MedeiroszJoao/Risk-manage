@@ -538,5 +538,8 @@ def test_replicated_qe_m_convergence_runner_reports_separate_error_sources(tmp_p
         assert row["within_run_standard_error_rms"] > 0.0
         assert row["rmse_of_replication_estimates_vs_reference"] >= 0.0
         assert abs(row["rmse_decomposition"]["identity_residual"]) < 1e-10
+        assert row["run_interval_reference_coverage_successes"] in range(4)
+        coverage_interval = row["run_interval_reference_coverage_wilson_95_interval"]
+        assert 0.0 <= coverage_interval[0] <= coverage_interval[1] <= 1.0
         assert len(row["replications"]) == 3
         assert len({rep["seed"] for rep in row["replications"]}) == 3
