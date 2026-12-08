@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 import pytest
 from scipy.stats import genpareto
 
@@ -166,3 +167,203 @@ def test_pot_gpd_rejects_boolean_mixed_with_float_before_numpy_promotion():
         fit_pot_gpd_tail_risk(
             losses, n_bootstrap=0, n_full_sample_bootstrap=0
         )
+
+
+def test_stationary_bootstrap_indices_are_reproducible_and_in_range():
+    from riskmanage.tail_risk import _stationary_bootstrap_indices
+
+    first = _stationary_bootstrap_indices(
+        2_000, 8.0, np.random.default_rng(113)
+    )
+    second = _stationary_bootstrap_indices(
+        2_000, 8.0, np.random.default_rng(113)
+    )
+
+    assert first.shape == (2_000,)
+    assert first.dtype.kind in "iu"
+    assert np.all((0 <= first) & (first < 2_000))
+    assert np.array_equal(first, second)
+
+
+def test_stationary_bootstrap_has_geometric_block_continuation_rate():
+    from riskmanage.tail_risk import _stationary_bootstrap_indices
+
+    sample_size = 30_000
+    mean_block_length = 8.0
+    indices = _stationary_bootstrap_indices(
+        sample_size,
+        mean_block_length,
+        np.random.default_rng(114),
+    )
+    observed_continuation = np.mean(
+        indices[1:] == (indices[:-1] + 1) % sample_size
+    )
+    expected_continuation = (
+        1.0 - 1.0 / mean_block_length
+        + 1.0 / (mean_block_length * sample_size)
+    )
+
+    assert observed_continuation == pytest.approx(
+        expected_continuation, abs=0.01
+    )
+
+
+@pytest.mark.parametrize(
+    "sample_size,mean_block_length",
+    [
+        (1, 2.0),
+        (10, 0.99),
+        (10, 10.01),
+        (10, True),
+        (10, np.nan),
+        (10, np.inf),
+    ],
+)
+def test_stationary_bootstrap_rejects_invalid_sample_or_block_length(
+    sample_size, mean_block_length
+):
+    from riskmanage.tail_risk import _stationary_bootstrap_indices
+
+    with pytest.raises(ValueError):
+        _stationary_bootstrap_indices(
+            sample_size,
+            mean_block_length,
+            np.random.default_rng(115),
+        )
+
+
+def test_pot_gpd_stationary_bootstrap_reports_threshold_reselection_by_block_length():
+    rng = np.random.default_rng(116)
+    losses = genpareto.rvs(
+        c=0.25, loc=0.0, scale=1.1, size=3_000, random_state=rng
+    )
+    dates = pd.bdate_range("2015-01-02", periods=losses.size, tz="UTC")
+
+    result = fit_pot_gpd_tail_risk(
+        losses,
+        confidence_levels=(0.975,),
+        threshold_quantiles=(0.90,),
+        min_exceedances=20,
+        n_bootstrap=0,
+        n_full_sample_bootstrap=0,
+        n_full_sample_stationary_bootstrap=3,
+        stationary_mean_block_lengths=(5.0, 12.0),
+        observation_dates=dates,
+        seed=117,
+    )
+    bootstrap = result["threshold_fits"][0]["full_sample_stationary_bootstrap"]
+
+    assert bootstrap["method"] == "stationary_bootstrap"
+    assert bootstrap["threshold_reselected_each_replicate"] is True
+    assert bootstrap["block_length_unit"] == "observations"
+    assert bootstrap["observation_window"]["observations"] == losses.size
+    assert bootstrap["observation_window"]["start"] == dates[0].isoformat()
+    assert bootstrap["observation_window"]["end"] == dates[-1].isoformat()
+    assert [
+        row["mean_block_length_observations"]
+        for row in bootstrap["by_mean_block_length"]
+    ] == [5.0, 12.0]
+    for row in bootstrap["by_mean_block_length"]:
+        assert row["requested_replicates"] == 3
+        assert (
+            row["successful_replicates"] + row["failed_replicates"]
+            == row["requested_replicates"]
+        )
+        assert row["threshold_reselected_each_replicate"] is True
+
+
+def test_pot_gpd_stationary_bootstrap_requires_observation_dates():
+    losses = genpareto.rvs(
+        c=0.20, loc=0.0, scale=1.0, size=500,
+        random_state=np.random.default_rng(118),
+    )
+
+    with pytest.raises(ValueError, match="observation_dates"):
+        fit_pot_gpd_tail_risk(
+            losses,
+            confidence_levels=(0.975,),
+            threshold_quantiles=(0.90,),
+            n_bootstrap=0,
+            n_full_sample_bootstrap=0,
+            n_full_sample_stationary_bootstrap=2,
+            stationary_mean_block_lengths=(5.0,),
+        )
+
+
+@pytest.mark.parametrize(
+    "dates",
+    [
+        pd.date_range("2020-01-01", periods=100, freq="D")[::-1],
+        pd.DatetimeIndex(
+            ["2020-01-01", "2020-01-02", "2020-01-02"] + list(
+                pd.date_range("2020-01-04", periods=97, freq="D")
+            )
+        ),
+        ["2020-01-01", "not-a-date"] + list(
+            pd.date_range("2020-01-03", periods=98, freq="D")
+        ),
+    ],
+)
+def test_pot_gpd_stationary_bootstrap_rejects_invalid_observation_dates(dates):
+    losses = np.linspace(0.1, 10.0, 100)
+
+    with pytest.raises(ValueError, match="observation_dates"):
+        fit_pot_gpd_tail_risk(
+            losses,
+            confidence_levels=(0.975,),
+            threshold_quantiles=(0.90,),
+            n_bootstrap=0,
+            n_full_sample_bootstrap=0,
+            n_full_sample_stationary_bootstrap=2,
+            stationary_mean_block_lengths=(5.0,),
+            observation_dates=dates,
+        )
+
+
+def test_pot_gpd_stationary_bootstrap_rejects_mismatched_date_length():
+    losses = np.linspace(0.1, 10.0, 100)
+    dates = pd.date_range("2020-01-01", periods=99, freq="D")
+
+    with pytest.raises(ValueError, match="observation_dates"):
+        fit_pot_gpd_tail_risk(
+            losses,
+            confidence_levels=(0.975,),
+            threshold_quantiles=(0.90,),
+            n_bootstrap=0,
+            n_full_sample_bootstrap=0,
+            n_full_sample_stationary_bootstrap=2,
+            stationary_mean_block_lengths=(5.0,),
+            observation_dates=dates,
+        )
+
+
+@pytest.mark.parametrize(
+    "replicates,block_lengths",
+    [
+        (2, ()),
+        (0, (5.0,)),
+        (2, (0.5,)),
+        (2, (5.0, 5.0)),
+        (2, (True,)),
+        (2, (np.nan,)),
+        (2, (501.0,)),
+    ],
+)
+def test_pot_gpd_stationary_bootstrap_rejects_invalid_block_configuration(
+    replicates, block_lengths
+):
+    losses = np.linspace(0.1, 10.0, 500)
+    dates = pd.date_range("2020-01-01", periods=losses.size, freq="D")
+
+    with pytest.raises(ValueError, match="stationary|block length|block_lengths"):
+        fit_pot_gpd_tail_risk(
+            losses,
+            confidence_levels=(0.975,),
+            threshold_quantiles=(0.90,),
+            n_bootstrap=0,
+            n_full_sample_bootstrap=0,
+            n_full_sample_stationary_bootstrap=replicates,
+            stationary_mean_block_lengths=block_lengths,
+            observation_dates=dates,
+        )
+
