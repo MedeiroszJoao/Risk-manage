@@ -14,7 +14,7 @@ The current full-sample POT bootstrap independently resamples individual observa
 
 ## Chosen approach
 
-Implement the **stationary bootstrap** of Politis and Romano (1994), optionally using several caller-specified mean block lengths. A bootstrap path starts at a uniformly selected observation. At every subsequent position it continues to the next observation (wrapping circularly) with probability (1-1/L), or restarts at a uniformly selected observation with probability (1/L), where (L) is the requested mean block length in observations. The expected geometric block length is exactly (L).
+Implement the **stationary bootstrap** of Politis and Romano (1994), optionally using several caller-specified mean block lengths. A bootstrap path starts at a uniformly selected observation. At every subsequent position it continues to the next observation (wrapping circularly) with probability `1 - 1/L`, or restarts at a uniformly selected observation with probability `1/L`, where `L` is the requested mean block length in observations. The expected geometric block length is exactly `L`.
 
 Each replicate resamples the complete ordered loss series, reselects the numerical threshold quantile, recomputes the exceedance probability and refits the zero-location GPD by maximum likelihood. VaR and ES are recomputed for each requested confidence level. Results are reported separately for each mean block length so sensitivity is visible rather than hidden behind an automatic selector.
 
