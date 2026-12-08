@@ -39,19 +39,19 @@
 - Produces: `_stationary_bootstrap_indices(sample_size: int, mean_block_length: float, rng: np.random.Generator) -> np.ndarray`
 - Output is a length-N integer vector with every index in [0, N−1].
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `test_stationary_bootstrap_indices_are_reproducible_and_in_range`
   - `test_stationary_bootstrap_has_expected_geometric_continuation_rate`
   - `test_stationary_bootstrap_rejects_invalid_sample_and_block_lengths`
 
-- [ ] **Step 2: Run the three tests and verify the intended failure**
+- [x] **Step 2: Run the three tests and verify the intended failure**
   - GitHub Actions on this feature branch must fail because the helper does not yet exist.
 
-- [ ] **Step 3: Implement the generator**
+- [x] **Step 3: Implement the generator**
   - Uniform initial start.
   - At each next observation, restart uniformly with probability (1/L); otherwise increment the prior index modulo (N).
 
-- [ ] **Step 4: Run the focused tests and verify they pass**
+- [x] **Step 4: Run the focused tests and verify they pass**
   - Check exact size, range, fixed-seed reproducibility and empirical continuation probability near (1-1/L).
 
 ### Task 2: Optional full-sample stationary POT-GPD bootstrap
@@ -67,23 +67,24 @@
   - `observation_dates: Sequence | None = None`
 - Produces `full_sample_stationary_bootstrap` with the observation window and one interval summary per mean block length.
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
   - `test_pot_gpd_stationary_bootstrap_reselects_threshold_for_each_block_length`
   - `test_pot_gpd_stationary_bootstrap_reproducible_for_fixed_seed`
   - `test_pot_gpd_stationary_bootstrap_requires_ordered_observation_dates`
   - `test_pot_gpd_stationary_bootstrap_rejects_invalid_block_length_configuration`
   - `test_pot_gpd_stationary_bootstrap_does_not_perturb_existing_iid_streams`
+  - `test_gpd_exponential_limit_matches_closed_form_var_and_expected_shortfall`
 
-- [ ] **Step 2: Run focused tests and verify expected failures**
+- [x] **Step 2: Run focused tests and verify expected failures**
   - Expected missing-argument/helper contract errors; no production code has been changed yet.
 
-- [ ] **Step 3: Implement timestamp validation and the opt-in bootstrap**
+- [x] **Step 3: Implement timestamp validation and the opt-in bootstrap**
   - Parse explicit date/timestamp values into a UTC-normalized `DatetimeIndex`; reject numeric/bool inputs, wrong length, NaT, duplicates and non-increasing order.
   - Require dates and at least one unique block length only when stationary replicates are requested.
   - Reuse the current threshold-reselection, exceedance-count, GPD-MLE, VaR and ES interval logic for each block length.
   - Use an independent deterministic RNG stream so enabling the new mode does not perturb existing IID results.
 
-- [ ] **Step 4: Run focused tests and verify they pass**
+- [x] **Step 4: Run focused tests and verify they pass**
   - Check per-length metadata and method DOI, interval shape, failed-replicate accounting, deterministic reruns and exact preservation of IID bootstrap results.
 
 ### Task 3: Full verification and commit
@@ -91,20 +92,31 @@
 **Files:**
 - No additional production files.
 
-- [ ] **Step 1: Run the entire test suite**
+- [x] **Step 1: Run the entire test suite**
   - `pytest -q`
   - Expected: all existing and new tests pass on Python 3.11 and 3.12.
 
-- [ ] **Step 2: Run Ruff**
+- [x] **Step 2: Run Ruff**
   - `ruff check src tests scripts`
   - Expected: exit code 0.
 
-- [ ] **Step 3: Review the diff**
+- [x] **Step 3: Review the diff**
   - Confirm the Heston EVT call sites are unchanged.
   - Confirm no new dependency was added and the IID default is unchanged.
   - Confirm all output labels state the relevant bootstrap assumption.
 
-- [ ] **Step 4: Commit and verify CI**
+- [x] **Step 4: Commit and verify CI**
   - Push changes to `feat/stationary-bootstrap-gpd`.
   - Open a PR against `portfolio/frtb-ima-risk-engine`.
   - Wait for both Python CI jobs to finish and inspect their summaries before declaring the round complete.
+
+
+## Outcome — CI evidence
+
+The implementation and review PR were completed on 2026-12-08. The final verified head for this plan is `5ba30ade5dac5f0c4be3ca36e9ba6a313f94ffa2`.
+
+- Python 3.11: 348 tests passed; Ruff, deterministic case, and all configured Heston experiments passed.
+- Python 3.12: 348 tests passed; Ruff, deterministic case, and all configured Heston experiments passed.
+- No dependency was added.
+- The stationary bootstrap remains opt-in and the independent-path Heston EVT workflow remains IID.
+- PR #2 targets the active research branch `portfolio/frtb-ima-risk-engine`, not `main`.
