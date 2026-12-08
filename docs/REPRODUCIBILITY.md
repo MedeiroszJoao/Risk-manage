@@ -73,9 +73,9 @@ Example:
 ~~~bash
 python scripts/parse_sec_nport.py \
   --dataset-dir path/to/extracted_nport_quarter \
-  --source-archive 2026q2_nport.zip \
-  --source-url https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q2_nport.zip \
-  --dataset-release 2026q2 \
+  --source-archive 2026q3_nport.zip \
+  --source-url https://www.sec.gov/files/dera/data/form-n-port-data-sets/2026q3_nport.zip \
+  --dataset-release 2026q3 \
   --accession 0002071691-26-019760 \
   --series-id S000004310 \
   --output-dir data/processed/sec_nport/ivv_2026-06-30
