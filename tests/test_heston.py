@@ -694,6 +694,41 @@ def test_heston_high_precision_reference_generator_detects_characteristic_functi
     importlib.util.find_spec("mpmath") is None,
     reason="install the optional reference extra to run high-precision reference tests",
 )
+def test_heston_reference_fixture_rejects_mislabeled_feller_regime():
+    import runpy
+
+    generator = Path(__file__).resolve().parents[1] / "scripts" / "generate_heston_fourier_reference.py"
+    namespace = runpy.run_path(str(generator))
+    fixture_path = Path(__file__).resolve().parent / "fixtures" / "heston_fourier_reference.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"), parse_float=str)
+    fixture["parameter_sets"]["feller_satisfied"]["vol_of_variance"] = "0.75"
+
+    with pytest.raises(ValueError, match="mislabeled.*Feller"):
+        namespace["_validate_fixture"](fixture)
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_reference_feller_boundary_is_classified_as_satisfied():
+    import runpy
+
+    generator = Path(__file__).resolve().parents[1] / "scripts" / "generate_heston_fourier_reference.py"
+    namespace = runpy.run_path(str(generator))
+    boundary_parameters = {
+        "mean_reversion": "2",
+        "long_run_variance": "0.0625",
+        "vol_of_variance": "0.5",
+    }
+
+    assert namespace["_feller_condition_satisfied"](boundary_parameters) is True
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
 def test_heston_reference_generator_rejects_non_finite_reference_values():
     import runpy
 

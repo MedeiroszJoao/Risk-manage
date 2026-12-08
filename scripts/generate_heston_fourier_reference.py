@@ -69,6 +69,14 @@ def _mp(value: Any, name: str):
         raise ValueError(f"{name} is not a valid decimal value: {value!r}") from exc
 
 
+def _feller_condition_satisfied(parameters: dict[str, Any]) -> bool:
+    """Use the non-strict CIR boundary: 2*kappa*theta >= xi**2."""
+    kappa = _mp(parameters["mean_reversion"], "mean_reversion")
+    theta = _mp(parameters["long_run_variance"], "long_run_variance")
+    vol_of_variance = _mp(parameters["vol_of_variance"], "vol_of_variance")
+    return 2 * kappa * theta >= vol_of_variance**2
+
+
 def _validate_fixture(fixture: dict[str, Any]) -> None:
     if not isinstance(fixture, dict) or set(fixture) != TOP_KEYS:
         raise ValueError("fixture top-level keys do not match the committed schema")
@@ -117,6 +125,11 @@ def _validate_fixture(fixture: dict[str, Any]) -> None:
             raise ValueError(f"{label}.vol_of_variance must be positive")
         if abs(_mp(parameters["correlation"], "correlation")) >= 1:
             raise ValueError(f"{label}.correlation must lie strictly between -1 and 1")
+        if _feller_condition_satisfied(parameters) != (label == "feller_satisfied"):
+            raise ValueError(
+                f"{label} parameter set is mislabeled for the CIR Feller condition "
+                "(2*kappa*theta >= xi**2 is classified as satisfied)"
+            )
 
         rows = fixture["characteristic_function_references"][label]
         if not isinstance(rows, list) or len(rows) != len(CF_GRID):
