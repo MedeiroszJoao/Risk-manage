@@ -74,3 +74,33 @@ def test_paths_near_deterministic():
     p = HestonParameters(100.0, 0.04, 1.0, 0.04, 1e-10, 0.5, 0.0)
     s = heston_simulate_paths(p, 1.0, 8, 30000)["spots"][:, -1]
     assert np.log(s).std() == pytest.approx(0.2, abs=0.005)
+
+
+def test_conditioning_and_euler_limits():
+    from riskmanage.heston_study import evaluate
+
+    p = HestonParameters(100.0, 0.04, 1.0, 0.04, 0.0, 0.0, 0.0)
+    z = np.zeros((3, 2))
+    call, stock = evaluate(p, 100, 1, z)
+    np.testing.assert_allclose(call, 7.9655674554)
+    np.testing.assert_allclose(stock, 100.0)
+    _, euler_stock = evaluate(p, 100, 1, z, z, euler=True)
+    np.testing.assert_allclose(euler_stock, 100 * np.exp(-0.02))
+
+
+def test_nested_design_and_replay():
+    from riskmanage.heston_study import temporal
+
+    rows = temporal(123, "safe", 0, 128, [2, 4])
+    assert len(rows) == 2
+    assert rows[0]["price"] == temporal(123, "safe", 0, 128, [2, 4])[0]["price"]
+    assert rows[0]["price"] != temporal(123, "safe", 1, 128, [2, 4])[0]["price"]
+
+
+def test_between_scramble_inference():
+    from riskmanage.heston_study import interval
+
+    mean, sd, se, half = interval([1.0, 2.0, 3.0], 2)
+    assert mean == 2 and sd == 1
+    assert se == pytest.approx(1 / np.sqrt(3))
+    assert half > interval([1.0, 2.0, 3.0], 1)[3]
