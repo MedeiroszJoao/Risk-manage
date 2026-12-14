@@ -34,7 +34,7 @@ def interval(values, family=1):
     return y.mean(), sd, se, t.ppf(1 - 0.025 / family, len(y) - 1) * se
 
 
-def evaluate(p, strike, maturity, zv, zs=None, *, euler=False):
+def evaluate(p, strike, maturity, zv, zs=None, *, euler=False, timed=False):
     """Integrate the orthogonal stock shock analytically when zs is absent."""
     n, steps = zv.shape
     dt = maturity / steps
@@ -69,7 +69,7 @@ def evaluate(p, strike, maturity, zv, zs=None, *, euler=False):
     result = df * payoff, df * f
     if not all(np.isfinite(x).all() for x in result):
         raise ArithmeticError("nonfinite payoff")
-    return (*result, clock() - start) if zs is not None and not euler else result
+    return (*result, clock() - start) if timed else result
 
 
 def _beta(y, x):
@@ -157,11 +157,7 @@ def benchmark(root, case, rep, n, g, method):
                 z = np.concatenate((z, -z))
             zv, zs = np.split(z, 2, axis=1)
         ready = clock()
-        if method == "FTE":
-            y, x = evaluate(p, k, T, zv, zs, euler=True)
-            pay = None
-        else:
-            y, x, pay = evaluate(p, k, T, zv, zs)
+        y, x, pay = evaluate(p, k, T, zv, zs, euler=method == "FTE", timed=True)
         if method == "AV":
             y, x = _pair(y), _pair(x)
         return y, x, ready, pay
