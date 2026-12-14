@@ -1,0 +1,175 @@
+{
+  "artifacts": [
+    {
+      "path": "inputs/NUMERICAL_RESEARCH_PROTOCOL.md",
+      "role": "input",
+      "sha256": "fdd91aa827b8121e01a8da088903e1241405d671d7237735673b0d3e144a6375",
+      "size_bytes": 5007
+    },
+    {
+      "path": "inputs/reference.csv.gz",
+      "role": "input",
+      "sha256": "53258f6891d739e21883e1814749fdf596c90721f18f2926f9ba6f6120309ec7",
+      "size_bytes": 827
+    },
+    {
+      "path": "inputs/uv.lock",
+      "role": "input",
+      "sha256": "4abba44ed07e8a04c515a42d0b05bdb436b134e180c969b09f45e45049626bf2",
+      "size_bytes": 322039
+    },
+    {
+      "path": "rows.csv.gz",
+      "role": "output",
+      "sha256": "0dfe7808ceac6673e5685912ea41cbaea2b9b3f49412590b54a885e0eba59062",
+      "size_bytes": 7304
+    }
+  ],
+  "ci": {},
+  "code": {
+    "git_commit": "10e67aff832a00097e1b525cdf46740c320b1822",
+    "uncommitted_paths": [],
+    "working_tree_state": "clean"
+  },
+  "command": [
+    "python",
+    "scripts/run_heston_study.py",
+    "fixed",
+    "--workers",
+    "6",
+    "--out",
+    "reports/generated/fixed",
+    "--published-commit",
+    "15e0b872f0c657407980a877e921e1287cdd06db"
+  ],
+  "completed_at_utc": "2026-12-14T18:29:55.800704+00:00",
+  "created_at_utc": "2026-12-14T18:29:55.808463Z",
+  "data_provenance": {},
+  "environment": {
+    "machine": "x86_64",
+    "packages": {
+      "certifi": "2026.11.20",
+      "charset-normalizer": "3.5.3",
+      "contourpy": "1.4.0",
+      "cycler": "0.12.1",
+      "fonttools": "4.69.1",
+      "idna": "3.21",
+      "iniconfig": "2.3.1",
+      "kiwisolver": "1.5.1",
+      "matplotlib": "3.11.2",
+      "mpmath": "1.3.0",
+      "numpy": "2.5.5",
+      "packaging": "26.4",
+      "pandas": "3.1.2",
+      "pillow": "13.0.0",
+      "pluggy": "1.7.0",
+      "pygments": "2.21.0",
+      "pyparsing": "3.3.3",
+      "pytest": "9.2.0",
+      "python-dateutil": "4.0.0",
+      "requests": "2.34.2",
+      "risk-manage": "0.1.0",
+      "ruff": "0.17.6",
+      "scipy": "1.18.1",
+      "tzdata": "2026.6",
+      "urllib3": "2.8.0"
+    },
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python_executable_basename": "python",
+    "python_implementation": "CPython",
+    "python_version": "3.12.16",
+    "system": "Linux"
+  },
+  "experiment_id": "heston-fixed",
+  "integrity": {
+    "artifact_paths_are_bundle_relative": true,
+    "hash_algorithm": "sha256",
+    "manifest_checksum_file": "manifest.sha256"
+  },
+  "parameters": {
+    "cases": {
+      "boundary": [
+        0.04,
+        2.0,
+        0.04,
+        0.4,
+        0.001,
+        110,
+        1.0
+      ],
+      "breach": [
+        0.04,
+        1.5,
+        0.04,
+        0.5,
+        -0.7,
+        100,
+        0.5
+      ],
+      "positive": [
+        0.04,
+        3.0,
+        0.06,
+        0.55,
+        0.5,
+        90,
+        2.0
+      ],
+      "safe": [
+        0.04,
+        2.0,
+        0.05,
+        0.25,
+        -0.65,
+        100,
+        0.5
+      ],
+      "short": [
+        0.04,
+        4.0,
+        0.04,
+        0.32,
+        -0.3,
+        105,
+        0.125
+      ],
+      "stress": [
+        0.003,
+        0.65,
+        0.05,
+        0.95,
+        -0.8,
+        100,
+        1.5
+      ]
+    },
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "duration_s": 3.43866593000007,
+    "git_tree": "ae1e6ec7db0b49b54d97d32386e006d22c7302c3",
+    "job_order_sha256": "301e3611379c25f9e1b847dcdbbef2a13e117ec07bf2bb3427b888264f2aa695",
+    "logical": 9,
+    "published_commit": "15e0b872f0c657407980a877e921e1287cdd06db",
+    "rows": {
+      "breach": 64,
+      "safe": 64
+    },
+    "stage": "fixed",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "workers": 6
+  },
+  "reproducibility_claim": "numerical_or_statistical_as_declared_by_experiment",
+  "rng": {
+    "bit_generator": "PCG64",
+    "numpy_version": "2.5.5",
+    "pool_size": 4,
+    "seed": 915003,
+    "seed_entropy": 915003,
+    "spawn_key": []
+  },
+  "schema": "riskmanage.evidence-manifest",
+  "schema_version": 1,
+  "started_at_utc": "2026-12-14T18:29:52.361764+00:00"
+}

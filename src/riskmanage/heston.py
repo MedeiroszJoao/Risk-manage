@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 from scipy.integrate import quad, quad_vec
-from scipy.special import ndtr
+from scipy.special import log_ndtr
 from scipy.stats import t as student_t
 
 
@@ -117,6 +117,18 @@ class HestonParameters:
         return self.feller_ratio >= 1.0
 
 
+def _small_xi_affine(u, beta, d, xi, maturity, kappa, theta):
+    """Rationalize beta-d and preserve the tiny complex log before division."""
+    ratio = -(u*u + 1j*u) / (beta + d)
+    g = xi**2 * ratio / (beta + d)
+    loss = -np.expm1(-d*maturity)
+    w = g * loss / (1-g)
+    # Complex log1p may still round away a real part well below one ulp.
+    log_ratio = np.where(np.abs(w) < 1e-5, w*(1+w*(-.5+w/3)), np.log(1+w))
+    c = kappa*theta*(ratio*maturity - 2*log_ratio/xi**2)
+    return c, ratio*loss/(1-g*np.exp(-d*maturity))
+
+
 def heston_characteristic_function(frequency, maturity: float, params: HestonParameters):
     """Characteristic function E^Q[exp(i*u*log(S_T))].
 
@@ -153,30 +165,37 @@ def heston_characteristic_function(frequency, maturity: float, params: HestonPar
         )
         return complex(result) if result.ndim == 0 else result
 
+    # At -i the Riccati solution D=0 is exact, even if beta+d vanishes.
+    forward = u == -1j
+    u = np.where(forward, 0j, u)
     iu = 1j * u
     beta = kappa - rho * sigma * iu
     discriminant = np.sqrt(beta * beta + sigma * sigma * (u * u + iu))
     d = discriminant
-    g = (beta - d) / (beta + d)
-    exp_minus_dt = np.exp(-d * maturity)
-    one_minus_g_exp = 1.0 - g * exp_minus_dt
-    one_minus_g = 1.0 - g
+    if sigma < 1e-3 and np.all(np.real(beta) > 0):
+        c, d_coefficient = _small_xi_affine(u, beta, d, sigma, maturity, kappa, theta)
+        c += iu * log_forward_spot
+    else:
+        g = (beta - d) / (beta + d)
+        exp_minus_dt = np.exp(-d * maturity)
+        one_minus_g_exp = 1.0 - g * exp_minus_dt
+        one_minus_g = 1.0 - g
 
-    c = (
-        iu * log_forward_spot
-        + (kappa * theta / (sigma * sigma))
-        * (
-            (beta - d) * maturity
-            - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+        c = (
+            iu * log_forward_spot
+            + (kappa * theta / (sigma * sigma))
+            * (
+                (beta - d) * maturity
+                - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+            )
         )
-    )
-    d_coefficient = (
-        (beta - d)
-        / (sigma * sigma)
-        * (-np.expm1(-d * maturity))
-        / one_minus_g_exp
-    )
-    result = np.exp(c + d_coefficient * v0)
+        d_coefficient = (
+            (beta - d)
+            / (sigma * sigma)
+            * (-np.expm1(-d * maturity))
+            / one_minus_g_exp
+        )
+    result = np.where(forward, np.exp(log_forward_spot), np.exp(c + d_coefficient * v0))
     if not np.isfinite(result.real).all() or not np.isfinite(result.imag).all():
         raise ArithmeticError("Heston characteristic function became non-finite")
     return complex(result) if result.ndim == 0 else result
@@ -358,80 +377,77 @@ def heston_prices_fourier_batch(
     }
 
 
+def _qe_transition(variance, normal, params, dt, psi_c):
+    k = params.mean_reversion
+    loss = -math.expm1(-k * dt)
+    retained = variance * math.exp(-k * dt)
+    replenished = params.long_run_variance * loss
+    mean = retained + replenished
+    psi = (params.vol_of_variance**2 * (loss / k) / mean
+           * ((retained + .5 * replenished) / mean))
+    low = psi <= psi_c
+    centered = np.empty_like(mean)
+    nxt = np.empty_like(mean)
+    if np.any(low):
+        # a/m = 1 - sqrt(1-psi/2), rationalized at the deterministic limit.
+        scale = _qe_scale(mean[low], psi[low])
+        z = normal[low]
+        base = np.sqrt(mean[low] - scale)
+        nxt[low] = (base + np.sqrt(scale) * z)**2
+        centered[low] = scale * (z*z-1) + 2*np.sqrt(scale)*base*z
+    high = ~low
+    if np.any(high):
+        weight = 2 / (psi[high] + 1)
+        rate = weight / mean[high]
+        nxt[high] = np.maximum(np.log(weight) - log_ndtr(-normal[high]), 0.) / rate
+        centered[high] = nxt[high] - mean[high]
+    return nxt, mean, psi, centered
+
+
+def _qe_scale(mean, psi):
+    return mean * (.5 * psi / (1 + np.sqrt(1 - .5 * psi)))
+
+
 def _qe_variance_step(variance, normal, params: HestonParameters, dt: float, psi_c: float):
-    kappa = params.mean_reversion
-    theta = params.long_run_variance
-    xi = params.vol_of_variance
-    decay = math.exp(-kappa * dt)
-    mean = theta + (variance - theta) * decay
-    variance_of_variance = (
-        variance * xi * xi * decay * (1.0 - decay) / kappa
-        + theta * xi * xi * (1.0 - decay) ** 2 / (2.0 * kappa)
-    )
-    psi = np.maximum(variance_of_variance / (mean * mean), 0.0)
-    next_variance = np.empty_like(variance)
-    low = psi <= psi_c
-
-    if np.any(low):
-        psi_low = np.maximum(psi[low], 1e-14)
-        two_over_psi = 2.0 / psi_low
-        b_squared = two_over_psi - 1.0 + np.sqrt(two_over_psi) * np.sqrt(
-            np.maximum(two_over_psi - 1.0, 0.0)
-        )
-        scale = mean[low] / (1.0 + b_squared)
-        next_variance[low] = scale * (
-            np.sqrt(b_squared) + normal[low]
-        ) ** 2
-
-    high = ~low
-    if np.any(high):
-        psi_high = psi[high]
-        probability_zero = (psi_high - 1.0) / (psi_high + 1.0)
-        rate = (1.0 - probability_zero) / mean[high]
-        uniforms = np.clip(ndtr(normal[high]), 1e-15, 1.0 - 1e-15)
-        positive = uniforms > probability_zero
-        values = np.zeros_like(uniforms)
-        values[positive] = np.log(
-            (1.0 - probability_zero[positive]) / (1.0 - uniforms[positive])
-        ) / rate[positive]
-        next_variance[high] = values
-
-    return np.maximum(next_variance, 0.0), mean, psi
+    return _qe_transition(variance, normal, params, dt, psi_c)[:3]
 
 
-def _qe_conditional_log_mgf(
-    a: float, mean: np.ndarray, psi: np.ndarray, psi_c: float
-):
-    """log E[exp(a*v_next)|v] under the QE transition mixture."""
-    result = np.empty_like(mean)
+def _qe_conditional_log_mgf(a, mean, psi, psi_c, *, centered=False):
+    """Log MGF of V' or V'-m under the conditional QE law."""
+    result = np.empty_like(mean, dtype=float)
     low = psi <= psi_c
     if np.any(low):
-        psi_low = np.maximum(psi[low], 1e-14)
-        two_over_psi = 2.0 / psi_low
-        b_squared = two_over_psi - 1.0 + np.sqrt(two_over_psi) * np.sqrt(
-            np.maximum(two_over_psi - 1.0, 0.0)
-        )
-        scale = mean[low] / (1.0 + b_squared)
-        denominator = 1.0 - 2.0 * a * scale
-        if np.any(denominator <= 0.0):
+        scale = _qe_scale(mean[low], psi[low])
+        x = 2 * a * scale
+        if np.any(x >= 1):
             raise ValueError("QE-M moment does not exist for this time step; increase steps")
-        result[low] = (
-            -0.5 * np.log(denominator)
-            + a * scale * b_squared / denominator
-        )
+        result[low] = (-.5 * np.log1p(-x) - .5*x
+                       + a*(mean[low]-scale)*x/(1-x))
     high = ~low
     if np.any(high):
-        psi_high = psi[high]
-        probability_zero = (psi_high - 1.0) / (psi_high + 1.0)
-        rate = (1.0 - probability_zero) / mean[high]
-        denominator = rate - a
-        if np.any(denominator <= 0.0):
+        weight = 2 / (psi[high] + 1)
+        rate = weight / mean[high]
+        if np.any(rate <= a):
             raise ValueError("QE-M moment does not exist for this time step; increase steps")
-        mgf = probability_zero + (1.0 - probability_zero) * rate / denominator
-        result[high] = np.log(mgf)
+        result[high] = np.log1p(weight*a/(rate-a)) - a*mean[high]
+    if not centered:
+        result += a * mean
     if not np.isfinite(result).all():
         raise ArithmeticError("QE-M conditional moment correction is non-finite")
     return result
+
+
+def _qe_step(v, z, p, dt, psi_c):
+    """Return variance, log conditional forward ratio (ex carry), residual log variance."""
+    k, xi, rho = p.mean_reversion, p.vol_of_variance, p.correlation
+    if xi == 0:
+        loss = -math.expm1(-k*dt)
+        integrated = p.long_run_variance*dt + (v-p.long_run_variance)*(loss/k)
+        return v + (p.long_run_variance-v)*loss, 0., np.maximum(integrated, 0.)
+    nxt, m, psi, delta = _qe_transition(v, z, p, dt, psi_c)
+    exponent = rho*(1+.5*k*dt)/xi - .25*dt*rho**2
+    shift = exponent*delta - _qe_conditional_log_mgf(exponent, m, psi, psi_c, centered=True)
+    return nxt, shift, .5*dt*(1-rho**2)*(v+nxt)
 
 
 def _heston_terminal_spots(
@@ -443,23 +459,10 @@ def _heston_terminal_spots(
     antithetic: bool,
     psi_c: float,
 ):
-    if params.vol_of_variance <= 0.0:
-        raise ValueError("QE-M simulation requires positive volatility of variance")
     dt = maturity / n_steps
     independent_paths = n_paths // 2 if antithetic else n_paths
     log_spot = np.full(n_paths, math.log(params.spot), dtype=float)
     variance = np.full(n_paths, params.variance0, dtype=float)
-
-    rho = params.correlation
-    kappa = params.mean_reversion
-    xi = params.vol_of_variance
-    gamma1 = 0.5
-    gamma2 = 0.5
-    k1 = gamma1 * dt * (kappa * rho / xi - 0.5) - rho / xi
-    k2 = gamma2 * dt * (kappa * rho / xi - 0.5) + rho / xi
-    k3 = gamma1 * dt * (1.0 - rho * rho)
-    k4 = gamma2 * dt * (1.0 - rho * rho)
-    mgf_exponent = k2 + 0.5 * k4
 
     for _ in range(n_steps):
         z_variance_base = rng.standard_normal(independent_paths)
@@ -471,21 +474,9 @@ def _heston_terminal_spots(
             z_variance = z_variance_base
             z_stock = z_stock_base
 
-        next_variance, conditional_mean, psi = _qe_variance_step(
-            variance, z_variance, params, dt, psi_c
-        )
-        log_mgf = _qe_conditional_log_mgf(mgf_exponent, conditional_mean, psi, psi_c)
-        martingale_correction = (
-            -(k1 + 0.5 * k3) * variance - log_mgf
-        )
-        conditional_variance = np.maximum(k3 * variance + k4 * next_variance, 0.0)
-        log_spot += (
-            (params.risk_free_rate - params.dividend_yield) * dt
-            + martingale_correction
-            + k1 * variance
-            + k2 * next_variance
-            + np.sqrt(conditional_variance) * z_stock
-        )
+        next_variance, shift, residual = _qe_step(variance, z_variance, params, dt, psi_c)
+        log_spot += ((params.risk_free_rate - params.dividend_yield)*dt + shift
+                     - .5*residual + np.sqrt(residual)*z_stock)
         variance = next_variance
 
     terminal = np.exp(log_spot)
@@ -532,8 +523,8 @@ def heston_monte_carlo_price(
         raise ValueError("n_paths must be even when antithetic variates are enabled")
     if control_variate and (pilot_paths < 4 or (antithetic and pilot_paths % 2)):
         raise ValueError("pilot_paths must be at least 4 and even for antithetic sampling")
-    if not np.isfinite(psi_c) or psi_c <= 0.0:
-        raise ValueError("psi_c must be finite and positive")
+    if not 1.0 <= _strict_real_scalar(psi_c, "psi_c") <= 2.0:
+        raise ValueError("psi_c must be in [1, 2]")
     if not 0.0 < confidence_level < 1.0:
         raise ValueError("confidence_level must lie strictly between zero and one")
 
@@ -686,24 +677,28 @@ def heston_option_price_delta_fourier_batch(
         else:
             beta = kappa - rho * xi * iu
             d = np.sqrt(beta * beta + xi * xi * (z * z + 1j * z))
-            g = (beta - d) / (beta + d)
-            exp_minus_dt = np.exp(-d * maturity)
-            one_minus_g_exp = 1.0 - g * exp_minus_dt
-            one_minus_g = 1.0 - g
-            c = (
-                iu * (r - q) * maturity
-                + (kappa * theta / (xi * xi))
-                * (
-                    (beta - d) * maturity
-                    - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+            if xi < 1e-3 and np.all(np.real(beta) > 0):
+                c, d_coefficient = _small_xi_affine(z, beta, d, xi, maturity, kappa, theta)
+                c += iu * (r - q) * maturity
+            else:
+                g = (beta - d) / (beta + d)
+                exp_minus_dt = np.exp(-d * maturity)
+                one_minus_g_exp = 1.0 - g * exp_minus_dt
+                one_minus_g = 1.0 - g
+                c = (
+                    iu * (r - q) * maturity
+                    + (kappa * theta / (xi * xi))
+                    * (
+                        (beta - d) * maturity
+                        - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+                    )
                 )
-            )
-            d_coefficient = (
-                (beta - d)
-                / (xi * xi)
-                * (-np.expm1(-d * maturity))
-                / one_minus_g_exp
-            )
+                d_coefficient = (
+                    (beta - d)
+                    / (xi * xi)
+                    * (-np.expm1(-d * maturity))
+                    / one_minus_g_exp
+                )
             log_return_cf = np.exp(c + d_coefficient * variances)
         phase = np.exp(1j * frequency * log_moneyness)
         base = phase * log_return_cf / (frequency * frequency + 0.25)
@@ -781,25 +776,13 @@ def heston_simulate_paths(
         raise ValueError("maturity must be finite and positive")
     if n_steps < 1 or n_paths < 2:
         raise ValueError("n_steps must be positive and n_paths at least two")
-    if not np.isfinite(psi_c) or psi_c <= 0.0:
-        raise ValueError("psi_c must be finite and positive")
+    if not 1.0 <= _strict_real_scalar(psi_c, "psi_c") <= 2.0:
+        raise ValueError("psi_c must be in [1, 2]")
     drift = params.risk_free_rate if asset_total_return is None else asset_total_return
     if not np.isfinite(drift):
         raise ValueError("asset_total_return must be finite")
 
     dt = maturity / n_steps
-    rho = params.correlation
-    kappa = params.mean_reversion
-    xi = params.vol_of_variance
-    gamma1 = gamma2 = 0.5
-    if xi > 0.0:
-        k1 = gamma1 * dt * (kappa * rho / xi - 0.5) - rho / xi
-        k2 = gamma2 * dt * (kappa * rho / xi - 0.5) + rho / xi
-    else:
-        k1 = k2 = 0.0
-    k3 = gamma1 * dt * (1.0 - rho * rho)
-    k4 = gamma2 * dt * (1.0 - rho * rho)
-
     spots = np.empty((n_paths, n_steps + 1), dtype=float)
     variances = np.empty_like(spots)
     spots[:, 0] = params.spot
@@ -811,41 +794,9 @@ def heston_simulate_paths(
     for step in range(n_steps):
         z_variance = rng.standard_normal(n_paths)
         z_stock = rng.standard_normal(n_paths)
-        if xi > 0.0:
-            next_variance, conditional_mean, psi = _qe_variance_step(
-                variance, z_variance, params, dt, psi_c
-            )
-            log_mgf = _qe_conditional_log_mgf(
-                k2 + 0.5 * k4, conditional_mean, psi, psi_c
-            )
-            correction = -(k1 + 0.5 * k3) * variance - log_mgf
-            conditional_variance = np.maximum(
-                k3 * variance + k4 * next_variance, 0.0
-            )
-            log_spot += (
-                (drift - params.dividend_yield) * dt
-                + correction
-                + k1 * variance
-                + k2 * next_variance
-                + np.sqrt(conditional_variance) * z_stock
-            )
-        else:
-            decay = math.exp(-kappa * dt)
-            integrated_variance = (
-                params.long_run_variance * dt
-                + (variance - params.long_run_variance)
-                * (1.0 - decay)
-                / kappa
-            )
-            next_variance = (
-                params.long_run_variance
-                + (variance - params.long_run_variance) * decay
-            )
-            log_spot += (
-                (drift - params.dividend_yield) * dt
-                - 0.5 * integrated_variance
-                + np.sqrt(np.maximum(integrated_variance, 0.0)) * z_stock
-            )
+        next_variance, shift, residual = _qe_step(variance, z_variance, params, dt, psi_c)
+        log_spot += ((drift - params.dividend_yield)*dt + shift
+                     - .5*residual + np.sqrt(residual)*z_stock)
         variance = next_variance
         spots[:, step + 1] = np.exp(log_spot)
         variances[:, step + 1] = variance

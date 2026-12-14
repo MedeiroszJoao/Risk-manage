@@ -155,3 +155,17 @@ The reproducibility layer now has a reusable closed-bundle finalizer for individ
 The Heston Fourier / QE-M benchmark is the first integrated consumer. Its evidence bundle records the command, parsed run parameters, package/platform environment, Git/CI lineage, root seed metadata, synthetic-data classification and the report bytes. The report explicitly lists the 16 Monte Carlo call-level seeds (six pricing cases and ten time-step-convergence calls). Existing seed values and draws are preserved. CI validates and uploads the bundle on Python 3.11 and 3.12.
 
 **Evidence boundary:** this establishes software-level artifact fixity and provenance for the configured benchmark run. It does not authenticate the publisher, validate the Heston model against market observations, establish empirical pricing accuracy or upgrade the model's statistical/regulatory maturity. The bundle is not digitally signed or stored in an immutable external archive. Other experiment runners have not yet been migrated to the shared bundler.
+
+## 2026-12-14 • Heston numerical research update
+
+This scoped assessment supersedes the earlier Heston rows for the cases below.
+Other components retain their prior evidence. See the [manuscript](research/MANUSCRIPT.md)
+and [reproduction record](research/RESEARCH_LIMITATIONS.md).
+
+| Component | Demonstrated maturity | Boundary |
+|---|---|---|
+| Fourier / Riccati | Independent numerical cross-checks on six study scenarios, deterministic-limit regression and 50-digit fixture reconstruction | Sensitivity diagnostics, no certified quadrature bound |
+| QE-M | Algebraic and numerical transition verification plus confirmatory paired bias intervals on 14 case/grid cells | Eight-step bias resolved in two ATM cases, no supported asymptotic order or pathwise rate |
+| Randomized Sobol / bridge | Replicated empirical characterization on six budgets with 40 independent estimates per cell, explicit pilot and dimension costs | Finite-grid, finite-precision evidence, no universal efficiency result |
+| Full truncation Euler | Comparative control in a six-case cross-section | No exact path benchmark |
+| Evidence | Frozen protocol, SHA-256 bundles, replay commands, independent table checks and 451 passing local tests in the locked Python 3.12 environment | No external scientific replication or market validation |

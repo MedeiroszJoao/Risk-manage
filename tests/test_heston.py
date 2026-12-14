@@ -1,4 +1,5 @@
 
+import importlib.util
 import json
 import math
 import subprocess
@@ -543,3 +544,199 @@ def test_replicated_qe_m_convergence_runner_reports_separate_error_sources(tmp_p
         assert 0.0 <= coverage_interval[0] <= coverage_interval[1] <= 1.0
         assert len(row["replications"]) == 3
         assert len({rep["seed"] for rep in row["replications"]}) == 3
+
+
+
+def _run_heston_reference_generator(*args):
+    repository_root = Path(__file__).resolve().parents[1]
+    return subprocess.run(
+        [
+            sys.executable,
+            "scripts/generate_heston_fourier_reference.py",
+            *map(str, args),
+        ],
+        cwd=repository_root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_high_precision_reference_generator_check_mode():
+    result = _run_heston_reference_generator("--check")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "reference fixture is reproducible" in result.stdout.lower()
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_high_precision_reference_generator_writes_valid_fixture(tmp_path):
+    output = tmp_path / "regenerated_reference.json"
+    result = _run_heston_reference_generator("--output", output)
+    assert result.returncode == 0, result.stdout + result.stderr
+
+    import mpmath
+
+    generated = json.loads(output.read_text(encoding="utf-8"))
+    committed = _load_heston_high_precision_reference()
+
+    reference_keys = {
+        "characteristic_function_references",
+        "fourier_price_references",
+    }
+    assert generated.keys() == committed.keys()
+    for key in committed.keys() - reference_keys:
+        assert generated[key] == committed[key]
+
+    with mpmath.workdps(50):
+        for parameter_set, expected_rows in committed[
+            "characteristic_function_references"
+        ].items():
+            actual_rows = generated["characteristic_function_references"][
+                parameter_set
+            ]
+            assert len(actual_rows) == len(expected_rows)
+            for index, (actual, expected) in enumerate(
+                zip(actual_rows, expected_rows, strict=True)
+            ):
+                for field in ("frequency_real", "frequency_imag"):
+                    assert actual[field] == expected[field]
+                for field in ("expected_real", "expected_imag"):
+                    expected_value = mpmath.mpf(expected[field])
+                    actual_value = mpmath.mpf(actual[field])
+                    tolerance = max(
+                        mpmath.mpf("1e-46"),
+                        mpmath.mpf("1e-43") * abs(expected_value),
+                    )
+                    assert abs(actual_value - expected_value) <= tolerance, (
+                        parameter_set,
+                        index,
+                        field,
+                    )
+
+        actual_prices = generated["fourier_price_references"]
+        expected_prices = committed["fourier_price_references"]
+        assert len(actual_prices) == len(expected_prices)
+        for actual, expected in zip(actual_prices, expected_prices, strict=True):
+            for field in (
+                "case_id",
+                "parameter_set",
+                "strike",
+                "maturity_years",
+                "integration_cutoff",
+            ):
+                assert actual[field] == expected[field]
+            expected_price = mpmath.mpf(expected["expected_call_price"])
+            actual_price = mpmath.mpf(actual["expected_call_price"])
+            price_tolerance = max(
+                mpmath.mpf("1e-46"),
+                mpmath.mpf("1e-43") * abs(expected_price),
+            )
+            assert abs(actual_price - expected_price) <= price_tolerance, (
+                expected["case_id"],
+                "expected_call_price",
+            )
+
+            expected_cutoff = mpmath.mpf(expected["cutoff_160_abs_difference"])
+            actual_cutoff = mpmath.mpf(actual["cutoff_160_abs_difference"])
+            cutoff_tolerance = max(
+                mpmath.mpf("1e-48"),
+                mpmath.mpf("1e-10") * abs(expected_cutoff),
+            )
+            assert abs(actual_cutoff - expected_cutoff) <= cutoff_tolerance, (
+                expected["case_id"],
+                "cutoff_160_abs_difference",
+            )
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_high_precision_reference_generator_detects_fixture_drift(tmp_path):
+    fixture_path = tmp_path / "tampered_reference.json"
+    fixture = _load_heston_high_precision_reference()
+    fixture["fourier_price_references"][0]["expected_call_price"] = "999.0"
+    fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+    result = _run_heston_reference_generator("--check", "--fixture", fixture_path)
+    assert result.returncode != 0
+    assert "mismatch" in (result.stdout + result.stderr).lower()
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_high_precision_reference_generator_detects_characteristic_function_drift(
+    tmp_path,
+):
+    fixture_path = tmp_path / "tampered_characteristic_function.json"
+    fixture = _load_heston_high_precision_reference()
+    fixture["characteristic_function_references"]["feller_satisfied"][0][
+        "expected_real"
+    ] = "999.0"
+    fixture_path.write_text(json.dumps(fixture), encoding="utf-8")
+
+    result = _run_heston_reference_generator("--check", "--fixture", fixture_path)
+
+    assert result.returncode != 0
+    assert "characteristic-function" in (result.stdout + result.stderr).lower()
+    assert "mismatch" in (result.stdout + result.stderr).lower()
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_reference_fixture_rejects_mislabeled_feller_regime():
+    import runpy
+
+    generator = Path(__file__).resolve().parents[1] / "scripts" / "generate_heston_fourier_reference.py"
+    namespace = runpy.run_path(str(generator))
+    fixture_path = Path(__file__).resolve().parent / "fixtures" / "heston_fourier_reference.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"), parse_float=str)
+    fixture["parameter_sets"]["feller_satisfied"]["vol_of_variance"] = "0.75"
+
+    with pytest.raises(ValueError, match="mislabeled.*Feller"):
+        namespace["_validate_fixture"](fixture)
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_reference_feller_boundary_is_classified_as_satisfied():
+    import runpy
+
+    generator = Path(__file__).resolve().parents[1] / "scripts" / "generate_heston_fourier_reference.py"
+    namespace = runpy.run_path(str(generator))
+    boundary_parameters = {
+        "mean_reversion": "2",
+        "long_run_variance": "0.0625",
+        "vol_of_variance": "0.5",
+    }
+
+    assert namespace["_feller_condition_satisfied"](boundary_parameters) is True
+
+
+@pytest.mark.skipif(
+    importlib.util.find_spec("mpmath") is None,
+    reason="install the optional reference extra to run high-precision reference tests",
+)
+def test_heston_reference_generator_rejects_non_finite_reference_values():
+    import runpy
+
+    import mpmath
+
+    generator = Path(__file__).resolve().parents[1] / "scripts" / "generate_heston_fourier_reference.py"
+    namespace = runpy.run_path(str(generator))
+
+    with pytest.raises(ArithmeticError, match="non-finite"):
+        namespace["_format"](mpmath.mpf("nan"))
+

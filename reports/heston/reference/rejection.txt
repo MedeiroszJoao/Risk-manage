@@ -1,0 +1,1 @@
+xi=.5 rho=.9 k=1 theta=v0=.04 dt=20: QE-M moment does not exist for this time step; increase steps
