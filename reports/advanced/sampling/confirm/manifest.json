@@ -1,0 +1,114 @@
+{
+  "artifacts": [
+    {
+      "path": "anova.csv.gz",
+      "role": "output",
+      "sha256": "af3f37c48691b62fd5086953ec081e2bcdf6d5bf795abd6984f178eb40c37df5",
+      "size_bytes": 14156
+    },
+    {
+      "path": "nets.csv.gz",
+      "role": "output",
+      "sha256": "bd646f8352a4854df7d4c67ea2941492f2cb4613eecb0edb5960836337d164d8",
+      "size_bytes": 135863
+    },
+    {
+      "path": "outer.csv.gz",
+      "role": "output",
+      "sha256": "0449dca1e33d8d6a45f7d5beb1173f48fecfbced95c671f7659f5fa19c4628f2",
+      "size_bytes": 84391
+    }
+  ],
+  "ci": {},
+  "code": {
+    "git_commit": "fbe666e0d6db706ee21bf5f2e003e72331f773b6",
+    "uncommitted_paths": [],
+    "working_tree_state": "clean"
+  },
+  "command": [
+    "python",
+    "scripts/run_advanced.py",
+    "sampling",
+    "confirm",
+    "--published",
+    "876b18c3436ac4c92672708fa911b109f1f3aaea"
+  ],
+  "completed_at_utc": "2026-12-14T19:09:59.086649+00:00",
+  "created_at_utc": "2026-12-14T19:09:59.095202Z",
+  "data_provenance": {},
+  "environment": {
+    "machine": "x86_64",
+    "packages": {
+      "certifi": "2026.11.20",
+      "charset-normalizer": "3.5.3",
+      "contourpy": "1.4.0",
+      "cycler": "0.12.1",
+      "fonttools": "4.69.1",
+      "idna": "3.21",
+      "iniconfig": "2.3.1",
+      "kiwisolver": "1.5.1",
+      "matplotlib": "3.11.2",
+      "mpmath": "1.3.0",
+      "numpy": "2.5.5",
+      "packaging": "26.4",
+      "pandas": "3.1.2",
+      "pillow": "13.0.0",
+      "pluggy": "1.7.0",
+      "pygments": "2.21.0",
+      "pyparsing": "3.3.3",
+      "pytest": "9.2.0",
+      "python-dateutil": "4.0.0",
+      "requests": "2.34.2",
+      "risk-manage": "0.1.0",
+      "ruff": "0.17.6",
+      "scipy": "1.18.1",
+      "tzdata": "2026.6",
+      "urllib3": "2.8.0"
+    },
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "python_executable_basename": "python",
+    "python_implementation": "CPython",
+    "python_version": "3.12.16",
+    "system": "Linux"
+  },
+  "experiment_id": "advanced-sampling",
+  "integrity": {
+    "artifact_paths_are_bundle_relative": true,
+    "hash_algorithm": "sha256",
+    "manifest_checksum_file": "manifest.sha256"
+  },
+  "parameters": {
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "git_tree": "b25d05d06aeb3ccf4f83650120cd045c5733095b",
+    "label": "confirm",
+    "logical": 9,
+    "maxrss_linux_kib": [
+      132328,
+      197420
+    ],
+    "published": "876b18c3436ac4c92672708fa911b109f1f3aaea",
+    "seconds": 118.78145899699999,
+    "sha256": {
+      "advanced_sampling.py": "e1feea0c47c7fdd0640807d5386fc36be297eb1c8f8376e7ecb7aef4d96a5e6f",
+      "sampling_protocol.md": "58d119e193a94ebc9446495999926e2f6af25e5ea8ea6b5be0df6ea19be62434",
+      "uv.lock": "4abba44ed07e8a04c515a42d0b05bdb436b134e180c969b09f45e45049626bf2"
+    },
+    "study": "sampling",
+    "thread_limits": {
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    }
+  },
+  "reproducibility_claim": "numerical_or_statistical_as_declared_by_experiment",
+  "rng": {
+    "bit_generator": "PCG64",
+    "numpy_version": "2.5.5",
+    "pool_size": 4,
+    "seed": 817101,
+    "seed_entropy": 817101,
+    "spawn_key": []
+  },
+  "schema": "riskmanage.evidence-manifest",
+  "schema_version": 1,
+  "started_at_utc": "2026-12-14T19:08:00.288673+00:00"
+}
