@@ -117,3 +117,28 @@ costs $o(1)$ in $L^2$ by the continuous comparison above. The martingale
 estimates already control squared maxima. This proves the qualitative
 strengthening for variance, log spot and integrated variance, including their
 finite-dimensional joint maximum, under the same assumptions.
+
+### A conservative non-polynomial upper bound
+
+One may quantify the preceding argument without fitting an exponent. Measure
+time in years, take $0<h<1$, and write $\ell=\log(1/h)$. Replace the
+smoothing density by a smooth probability density supported in
+$(h^{1/3},h^{1/6})$ below $12/(x\ell)$. Such a density exists by smoothing
+a cutoff inside the interval since the envelope integrates to two. The
+approximation error of absolute value is at most $h^{1/6}$. Repeating the
+Itô estimate and applying Gronwall at fixed T gives
+
+$$
+\sup_{t\le T}E|Y_t-V_t|\le C\left[h^{1/6}+\delta_h+
+(1+h^{-1/3}\delta_h)/\ell\right]=O(1/\ell).
+$$
+
+Thus $\int E|U^- -V|\,ds=O(1/\ell)$. Isometry and Doob bound the
+squared martingale maximum by $C/\ell$ for both the variance comparison
+and the log Euler diffusion comparison. In the squared-maximum argument
+the remaining squared terms are $O(\sqrt h)$ or smaller except the drift
+propagation of variance error, controlled by the same Gronwall estimate.
+Consequently the grid maximum **in RMS** for each of variance, log price
+and integrated variance is $O(1/\sqrt{\log(1/h)})$. This upper bound says
+nothing about sharpness or the existence of a positive algebraic order.
+It applies to the ideal coupling only and has no calibrated finite-grid constant.
