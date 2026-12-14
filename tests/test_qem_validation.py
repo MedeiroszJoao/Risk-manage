@@ -104,3 +104,13 @@ def test_between_scramble_inference():
     assert mean == 2 and sd == 1
     assert se == pytest.approx(1 / np.sqrt(3))
     assert half > interval([1.0, 2.0, 3.0], 1)[3]
+
+
+def test_near_deterministic_fourier_scalar_and_delta():
+    from riskmanage.heston import heston_option_price_delta_fourier_batch, heston_price_fourier
+
+    p = HestonParameters(100.0, 0.04, 1.0, 0.04, 1e-10, 0.5, 0.0)
+    assert heston_price_fourier(100.0, 1.0, p)["price"] == pytest.approx(7.9655674554, abs=1e-8)
+    batch = heston_option_price_delta_fourier_batch([100.0], [0.04], 100.0, 1.0, p)
+    assert batch["prices"][0] == pytest.approx(7.9655674554, abs=1e-8)
+    assert batch["deltas"][0] == pytest.approx(0.5398278373, abs=1e-8)

@@ -117,6 +117,18 @@ class HestonParameters:
         return self.feller_ratio >= 1.0
 
 
+def _small_xi_affine(u, beta, d, xi, maturity, kappa, theta):
+    """Rationalize beta-d and preserve the tiny complex log before division."""
+    ratio = -(u*u + 1j*u) / (beta + d)
+    g = xi**2 * ratio / (beta + d)
+    loss = -np.expm1(-d*maturity)
+    w = g * loss / (1-g)
+    # Complex log1p may still round away a real part well below one ulp.
+    log_ratio = np.where(np.abs(w) < 1e-5, w*(1+w*(-.5+w/3)), np.log(1+w))
+    c = kappa*theta*(ratio*maturity - 2*log_ratio/xi**2)
+    return c, ratio*loss/(1-g*np.exp(-d*maturity))
+
+
 def heston_characteristic_function(frequency, maturity: float, params: HestonParameters):
     """Characteristic function E^Q[exp(i*u*log(S_T))].
 
@@ -160,25 +172,29 @@ def heston_characteristic_function(frequency, maturity: float, params: HestonPar
     beta = kappa - rho * sigma * iu
     discriminant = np.sqrt(beta * beta + sigma * sigma * (u * u + iu))
     d = discriminant
-    g = (beta - d) / (beta + d)
-    exp_minus_dt = np.exp(-d * maturity)
-    one_minus_g_exp = 1.0 - g * exp_minus_dt
-    one_minus_g = 1.0 - g
+    if sigma < 1e-3 and np.all(np.real(beta) > 0):
+        c, d_coefficient = _small_xi_affine(u, beta, d, sigma, maturity, kappa, theta)
+        c += iu * log_forward_spot
+    else:
+        g = (beta - d) / (beta + d)
+        exp_minus_dt = np.exp(-d * maturity)
+        one_minus_g_exp = 1.0 - g * exp_minus_dt
+        one_minus_g = 1.0 - g
 
-    c = (
-        iu * log_forward_spot
-        + (kappa * theta / (sigma * sigma))
-        * (
-            (beta - d) * maturity
-            - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+        c = (
+            iu * log_forward_spot
+            + (kappa * theta / (sigma * sigma))
+            * (
+                (beta - d) * maturity
+                - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+            )
         )
-    )
-    d_coefficient = (
-        (beta - d)
-        / (sigma * sigma)
-        * (-np.expm1(-d * maturity))
-        / one_minus_g_exp
-    )
+        d_coefficient = (
+            (beta - d)
+            / (sigma * sigma)
+            * (-np.expm1(-d * maturity))
+            / one_minus_g_exp
+        )
     result = np.where(forward, np.exp(log_forward_spot), np.exp(c + d_coefficient * v0))
     if not np.isfinite(result.real).all() or not np.isfinite(result.imag).all():
         raise ArithmeticError("Heston characteristic function became non-finite")
@@ -661,24 +677,28 @@ def heston_option_price_delta_fourier_batch(
         else:
             beta = kappa - rho * xi * iu
             d = np.sqrt(beta * beta + xi * xi * (z * z + 1j * z))
-            g = (beta - d) / (beta + d)
-            exp_minus_dt = np.exp(-d * maturity)
-            one_minus_g_exp = 1.0 - g * exp_minus_dt
-            one_minus_g = 1.0 - g
-            c = (
-                iu * (r - q) * maturity
-                + (kappa * theta / (xi * xi))
-                * (
-                    (beta - d) * maturity
-                    - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+            if xi < 1e-3 and np.all(np.real(beta) > 0):
+                c, d_coefficient = _small_xi_affine(z, beta, d, xi, maturity, kappa, theta)
+                c += iu * (r - q) * maturity
+            else:
+                g = (beta - d) / (beta + d)
+                exp_minus_dt = np.exp(-d * maturity)
+                one_minus_g_exp = 1.0 - g * exp_minus_dt
+                one_minus_g = 1.0 - g
+                c = (
+                    iu * (r - q) * maturity
+                    + (kappa * theta / (xi * xi))
+                    * (
+                        (beta - d) * maturity
+                        - 2.0 * np.log(one_minus_g_exp / one_minus_g)
+                    )
                 )
-            )
-            d_coefficient = (
-                (beta - d)
-                / (xi * xi)
-                * (-np.expm1(-d * maturity))
-                / one_minus_g_exp
-            )
+                d_coefficient = (
+                    (beta - d)
+                    / (xi * xi)
+                    * (-np.expm1(-d * maturity))
+                    / one_minus_g_exp
+                )
             log_return_cf = np.exp(c + d_coefficient * variances)
         phase = np.exp(1j * frequency * log_moneyness)
         base = phase * log_return_cf / (frequency * frequency + 0.25)

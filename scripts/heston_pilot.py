@@ -66,6 +66,7 @@ if __name__ == "__main__":
             },
         )
     print(results)
+    Path("reports/generated").mkdir(parents=True, exist_ok=True)
     Path("reports/generated/pilot.json").write_text(
         json.dumps(
             dict(seed=SEED, elapsed=perf_counter() - start, summary=results, runs=runs),

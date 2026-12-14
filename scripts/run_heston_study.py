@@ -21,12 +21,13 @@ from riskmanage.evidence import build_run_manifest, write_run_manifest, verify_e
 from riskmanage.heston import _qe_step, HestonParameters
 from riskmanage.heston_study import CASES, temporal, benchmark
 from riskmanage.randomness import seed_manifest_metadata
-from audit_heston_reference import check
 
 
 def run(task):
     kind, *args = task
     if kind == "reference":
+        from audit_heston_reference import check
+
         return [check(*args)]
     if kind == "temporal":
         return temporal(*args)
