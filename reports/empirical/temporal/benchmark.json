@@ -1,0 +1,210 @@
+{
+  "scores": [
+    {
+      "split": "test",
+      "lambda": 0,
+      "kind": "heston_unregularized_matched",
+      "days": 26,
+      "quotes": 150,
+      "price_rmse": 9.401742903476489,
+      "spread_rmse": 16.963234143992484,
+      "mean_daily_price_rmse": 6.318445648338722,
+      "mean_daily_spread_rmse": 10.790735948974667,
+      "bidask_hit": 0.13333333333333333
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "kind": "quote_persistence_matched",
+      "days": 26,
+      "quotes": 150,
+      "price_rmse": 8.038582742001228,
+      "spread_rmse": 15.497937437685316,
+      "mean_daily_price_rmse": 4.440225492478531,
+      "mean_daily_spread_rmse": 8.60628506894824,
+      "bidask_hit": 0.26666666666666666
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "kind": "sticky_smile_forecast",
+      "days": 26,
+      "quotes": 981,
+      "price_rmse": 11.169037381531009,
+      "spread_rmse": 29.658260308579123,
+      "mean_daily_price_rmse": 9.125712743384286,
+      "mean_daily_spread_rmse": 24.574501360949974,
+      "bidask_hit": 0.0835881753312946
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "kind": "sticky_smile_matched",
+      "days": 26,
+      "quotes": 150,
+      "price_rmse": 8.03977565642944,
+      "spread_rmse": 15.389758594979313,
+      "mean_daily_price_rmse": 4.530889533603008,
+      "mean_daily_spread_rmse": 8.773054962290495,
+      "bidask_hit": 0.18666666666666668
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "kind": "heston_unregularized_matched",
+      "days": 24,
+      "quotes": 129,
+      "price_rmse": 13.020194473978567,
+      "spread_rmse": 19.84926260751131,
+      "mean_daily_price_rmse": 8.090422144544808,
+      "mean_daily_spread_rmse": 13.095062112975905,
+      "bidask_hit": 0.10077519379844961
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "kind": "quote_persistence_matched",
+      "days": 24,
+      "quotes": 129,
+      "price_rmse": 12.556734619411433,
+      "spread_rmse": 19.56598560787976,
+      "mean_daily_price_rmse": 7.44768014644242,
+      "mean_daily_spread_rmse": 12.445536326035421,
+      "bidask_hit": 0.08527131782945736
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "kind": "sticky_smile_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 16.088423453692684,
+      "spread_rmse": 36.98080639152257,
+      "mean_daily_price_rmse": 12.105158809077702,
+      "mean_daily_spread_rmse": 27.869706591826002,
+      "bidask_hit": 0.036827195467422094
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "kind": "sticky_smile_matched",
+      "days": 24,
+      "quotes": 129,
+      "price_rmse": 12.551424822128823,
+      "spread_rmse": 19.652475810594918,
+      "mean_daily_price_rmse": 7.383045776850874,
+      "mean_daily_spread_rmse": 12.465562808293974,
+      "bidask_hit": 0.046511627906976744
+    }
+  ],
+  "paired": [
+    {
+      "split": "validation",
+      "lambda": 0,
+      "days": 25,
+      "mean_sticky_minus_heston_spread_rmse": -0.6866941391024423,
+      "sticky_better_days": 13,
+      "block_intervals": {
+        "5": [
+          -1.3932471975328165,
+          0.05589472742608209
+        ],
+        "10": [
+          -1.3900110350600996,
+          0.01531076673999116
+        ]
+      }
+    },
+    {
+      "split": "validation",
+      "lambda": 1,
+      "days": 25,
+      "mean_sticky_minus_heston_spread_rmse": -0.7633179612772054,
+      "sticky_better_days": 13,
+      "block_intervals": {
+        "5": [
+          -1.476913708331408,
+          0.03783253340161002
+        ],
+        "10": [
+          -1.4304233902549344,
+          -0.051229734255886915
+        ]
+      }
+    },
+    {
+      "split": "validation",
+      "lambda": 10,
+      "days": 25,
+      "mean_sticky_minus_heston_spread_rmse": -0.8223161807108785,
+      "sticky_better_days": 14,
+      "block_intervals": {
+        "5": [
+          -1.5096297626441677,
+          0.04939179551380946
+        ],
+        "10": [
+          -1.4712273400858522,
+          -0.09588783659575469
+        ]
+      }
+    },
+    {
+      "split": "validation",
+      "lambda": 100,
+      "days": 25,
+      "mean_sticky_minus_heston_spread_rmse": -0.859254474212822,
+      "sticky_better_days": 14,
+      "block_intervals": {
+        "5": [
+          -1.676176656592789,
+          0.19106944530570938
+        ],
+        "10": [
+          -1.6579334856015329,
+          0.0747407329189208
+        ]
+      }
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "days": 26,
+      "mean_sticky_minus_heston_spread_rmse": -0.025092087361706324,
+      "sticky_better_days": 15,
+      "block_intervals": {
+        "5": [
+          -0.7952608381528717,
+          0.7323962360422238
+        ],
+        "10": [
+          -0.789967341139217,
+          0.6402071987006456
+        ]
+      }
+    }
+  ],
+  "overlap": [
+    {
+      "split": "validation",
+      "days": 25,
+      "prior_selected": 3089,
+      "prior_selected_matched": 437,
+      "target_holdout": 1059,
+      "target_holdout_matched": 129
+    },
+    {
+      "split": "test",
+      "days": 26,
+      "prior_selected": 2729,
+      "prior_selected_matched": 472,
+      "target_holdout": 981,
+      "target_holdout_matched": 150
+    }
+  ],
+  "notes": [
+    "Supplementary after protocol freeze; not used in selection.",
+    "Sticky smile uses only prior training implied vols and prior carry/spot.",
+    "Matched quote persistence on intersection; conditional on observation, no imputation."
+  ]
+}
