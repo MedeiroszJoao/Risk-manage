@@ -268,10 +268,10 @@ def run(path,out):
         if split=="test" and chosen is None:
             # Each candidate must have completed the same 25 validation dates.
             val=[r for r in rows if r["split"]=="validation" and r["kind"]=="strict_forecast"]
-            scores={l:np.mean([r["daily_spread_rmse"] for r in val if r["lambda"]==l]) for l in PENALTIES}
-            if any(sum(r["lambda"]==l for r in val)!=25 for l in PENALTIES):
+            scores={penalty:np.mean([r["daily_spread_rmse"] for r in val if r["lambda"]==penalty]) for penalty in PENALTIES}
+            if any(sum(r["lambda"]==penalty for r in val)!=25 for penalty in PENALTIES):
                 raise ArithmeticError("incomplete validation coverage")
-            chosen=min(PENALTIES,key=lambda l:(scores[l],l))
+            chosen=min(PENALTIES,key=lambda penalty:(scores[penalty],penalty))
             print("Frozen selection",chosen,"validation scores",scores,flush=True)
         active=PENALTIES if split!="test" else tuple(sorted({0.,chosen}))
         panel=Panel(day,24); refined=Panel(day,48)
