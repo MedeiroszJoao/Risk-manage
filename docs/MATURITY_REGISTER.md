@@ -188,3 +188,19 @@ refer to the ideal or finite implementation explicitly distinguished in each pap
 | Algebraic strong order | INCONCLUSIVE | All ten terminal variance fits fail reference stability |
 | Interpretation of fitted exponents as reference-independent | CONTRADICTED | Numerical family and refinement changes |
 | Joint precision planning | FORMAL_DERIVATION | Empirical projections, no certified tolerance guarantee |
+
+## QE-M asymptotic audit • 2026-12-15
+
+The [claim register](asymptotics/ORIGINALITY_AND_LIMITATIONS.md) supersedes the
+previous open status of the leading expansion and algebraic bounds within
+its specified ideal regimes. All proofs remain
+**INTERNAL_PROOF_PENDING_INDEPENDENT_REVIEW**.
+
+| Result | Disposition |
+|---|---|
+| Signed weak coefficient, positive initial variance European inversion, fractional dimension-one example | POTENTIALLY_ORIGINAL |
+| Affine transforms, semigroup regularity and information lower bounds | PRIOR_ART_IDENTIFIED |
+| Universal cubic correction | REFUTED |
+| Strong grid bounds for positive Feller index, sharp joint RMS order one-half for index above three and positive start | INDEPENDENT_DERIVATION |
+| Sharp variance rate in all regimes and full Fourier certification | OPEN_RESEARCH_PROBLEM |
+| Finite-grid deterministic comparisons and enclosed safe Laplace biases | NUMERICALLY_VERIFIED |
