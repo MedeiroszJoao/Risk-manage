@@ -119,3 +119,16 @@ The project follows the [Project Excellence Directive](docs/PROJECT_EXCELLENCE_D
 
 
 **Chronological holdout contract:** reduced-factor independent holdout evaluation requires an explicit date vector aligned one-to-one with factor-loss observations. Missing, duplicate, non-monotone or length-mismatched dates fail closed. Calls without dates are not accepted as chronological OOS evidence. This remains a research diagnostic, not supervisory 75% approval. The 250-observation holdout yields 241 overlapping ten-day loss aggregates, or roughly six nominal observations in the 97.5% tail. A synchronized circular moving-block bootstrap now reports 95% conditional percentile intervals at block lengths 10, 20 and 40; these intervals condition on the frozen factor set and do not cover selection, model, data or regime uncertainty.
+
+
+## Empirical calibration research (historical SPXW, 2022 H2)
+
+The [initial observed-data study](docs/EMPIRICAL_CALIBRATION_RESULTS.md)
+uses the licensed free HistoricalData.net sample, processed locally.
+It covers 127 dates and evaluates Heston, Feller-constrained Heston, SSVI and
+Black-76 on reserved strikes and maturities. See the
+[reproduction protocol](docs/EMPIRICAL_CALIBRATION_PROTOCOL.md) and
+[aggregate results](reports/empirical/). It is a conditional historical
+EOD study, not live or timestamp-synchronized validation, a trading forecast
+or regulatory model approval. The raw archive and quote-level/daily outputs
+must remain private.

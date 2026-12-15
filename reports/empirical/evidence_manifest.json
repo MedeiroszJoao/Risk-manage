@@ -1,0 +1,61 @@
+{
+  "primary_commit": "93a3875ac8a70165a4ae1e936d8aa7cde89ace41",
+  "replay_and_diagnostics_commit": "41ab7a9b95366f08a796687b7e8d77d19935b6a2",
+  "python": "3.11.18",
+  "platform": "Darwin 23.6.0 x86_64",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pandas": "3.1.2",
+    "pytest": "9.2.0",
+    "ruff": "0.17.6"
+  },
+  "lockfile_sha256": "4abba44ed07e8a04c515a42d0b05bdb436b134e180c969b09f45e45049626bf2",
+  "thread_settings": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "local_artifacts": {
+    "audit.json": {
+      "sha256": "e4963faa89e57d7ccb6ff2335037ed9ae69c783934d276a1be2beed1749d90e9",
+      "bytes": 1061
+    },
+    "panels_PRIVATE.json": {
+      "sha256": "c9f898f8be0225303660e2ffbc1d1b7165e698d07bfe1fca5675a12dd797afd2",
+      "bytes": 3062396
+    },
+    "full/daily_PRIVATE.json": {
+      "sha256": "a2b8a4e54776bb9e2f629ad3faaa003ecc72b6e33d47166fc3949ad070291231",
+      "bytes": 554437
+    },
+    "full/summary.json": {
+      "sha256": "b18e007af2a5849b89bf304c0b4b0116780da71da0a8dcc460650233957e417a",
+      "bytes": 19467
+    },
+    "full/diagnostics.json": {
+      "sha256": "4bccbb915e081d821dd139e449f1a1dbe7acc18428c90c4f0041bf356148c3e9",
+      "bytes": 16702
+    },
+    "full/qe_cells_PRIVATE.json": {
+      "sha256": "9d5a1f5a96f502243e919c81706b74440f3fac3cbe59b78bd8d43235ee19f640",
+      "bytes": 4702
+    },
+    "replay/daily_PRIVATE.json": {
+      "sha256": "7da612a4793c35da81c3fe62f12d8f41e5df84dc5063cea16cf592a2ead32be9",
+      "bytes": 554441
+    },
+    "replay/summary.json": {
+      "sha256": "18ed61730c2bd8050a60d17edf7184f2303cd54d67af4c8368b17bc0b819e9b3",
+      "bytes": 19469
+    }
+  },
+  "replay": {
+    "bitwise_equal": false,
+    "categorical_differences": 0,
+    "max_absolute_aggregate_price_rmse_difference": 0.000004928389195413274,
+    "max_absolute_aggregate_iv_rmse_difference": 6.637007441412379e-7,
+    "max_absolute_aggregate_spread_rmse_difference": 0.0000029728077937107855,
+    "max_absolute_feller_difference": 0.0000011714355605541016,
+    "note": "Two full local executions, not external replication. Exact equality check failed; observed differences are recorded without claiming a preregistered tolerance."
+  }
+}
