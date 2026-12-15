@@ -1,0 +1,194 @@
+{
+  "common_q": {
+    "kappa": 2.3686350737251405,
+    "theta": 0.08747929036465846,
+    "xi": 0.9260190451432867,
+    "rho": -0.728659963047113,
+    "feller": 0.48327414963713217,
+    "optimizer": {
+      "cost": 4.459407847495411,
+      "starts": [
+        {
+          "success": true,
+          "nfev": 23,
+          "cost": 4.459407847495411,
+          "optimality": 0.0004748916816343938
+        },
+        {
+          "success": true,
+          "nfev": 26,
+          "cost": 4.459407847631802,
+          "optimality": 0.0005555460079453474
+        }
+      ],
+      "active_bounds": 0
+    },
+    "max_grid_difference": 9.706588977032027e-9
+  },
+  "p_proxy": {
+    "kappa": 2.523203010015978,
+    "theta": 0.08212042969186362,
+    "shared_intercept": 0.20720651538231577,
+    "sqrt_variance_risk_loading": -0.16691658460104403,
+    "development_transitions": 75,
+    "calendar_years": 0.29863013698630136,
+    "at_bound": false,
+    "excess_nll_q_vs_p": 0.0002532431738302421,
+    "profile": [
+      {
+        "kappa_p": 0.05,
+        "excess_nll": 0.06483717639127917
+      },
+      {
+        "kappa_p": 0.1,
+        "excess_nll": 0.06224207587388264
+      },
+      {
+        "kappa_p": 0.25,
+        "excess_nll": 0.05477477834372735
+      },
+      {
+        "kappa_p": 0.5,
+        "excess_nll": 0.04338929551559545
+      },
+      {
+        "kappa_p": 1,
+        "excess_nll": 0.024593373404798058
+      },
+      {
+        "kappa_p": 2,
+        "excess_nll": 0.002901618037753906
+      },
+      {
+        "kappa_p": 4,
+        "excess_nll": 0.023117097519417484
+      },
+      {
+        "kappa_p": 8,
+        "excess_nll": 0.31792217691889846
+      },
+      {
+        "kappa_p": 16,
+        "excess_nll": 1.9246795500274914
+      },
+      {
+        "kappa_p": 30,
+        "excess_nll": 7.995836207296321
+      }
+    ],
+    "oracle_bootstrap_reps": 256,
+    "oracle_kappa_quantiles": [
+      0.05,
+      5.247484385262567,
+      30
+    ],
+    "oracle_risk_loading_quantiles": [
+      -29.838873262049752,
+      -3.108844603829903,
+      2.5038740681260707
+    ],
+    "oracle_bound_hits": 68
+  },
+  "scores": [
+    {
+      "split": "validation",
+      "method": "p_proxy",
+      "days": 25,
+      "mean_qlike": -7.012505482078038,
+      "rmse_integrated_variance": 0.0006057039916243898,
+      "ratio_total_forecast_realized": 0.9126213937565696
+    },
+    {
+      "split": "validation",
+      "method": "q_proxy",
+      "days": 25,
+      "mean_qlike": -7.012521425448986,
+      "rmse_integrated_variance": 0.0006057448080538355,
+      "ratio_total_forecast_realized": 0.9129731613562434
+    },
+    {
+      "split": "validation",
+      "method": "state_persistence",
+      "days": 25,
+      "mean_qlike": -7.012806640897595,
+      "rmse_integrated_variance": 0.0006055087070486047,
+      "ratio_total_forecast_realized": 0.9109224136863966
+    },
+    {
+      "split": "validation",
+      "method": "ewma94",
+      "days": 25,
+      "mean_qlike": -6.901533207494972,
+      "rmse_integrated_variance": 0.0006711758272042726,
+      "ratio_total_forecast_realized": 1.3729853163061734
+    },
+    {
+      "split": "test",
+      "method": "p_proxy",
+      "days": 26,
+      "mean_qlike": -7.702325319002185,
+      "rmse_integrated_variance": 0.00024155383264780556,
+      "ratio_total_forecast_realized": 1.167596481570021
+    },
+    {
+      "split": "test",
+      "method": "q_proxy",
+      "days": 26,
+      "mean_qlike": -7.702287822648717,
+      "rmse_integrated_variance": 0.0002416076237512514,
+      "ratio_total_forecast_realized": 1.168084453286558
+    },
+    {
+      "split": "test",
+      "method": "state_persistence",
+      "days": 26,
+      "mean_qlike": -7.7026855828499565,
+      "rmse_integrated_variance": 0.00024085387013328633,
+      "ratio_total_forecast_realized": 1.1604159760450532
+    },
+    {
+      "split": "test",
+      "method": "ewma94",
+      "days": 26,
+      "mean_qlike": -7.606415776083441,
+      "rmse_integrated_variance": 0.00030907420725064357,
+      "ratio_total_forecast_realized": 1.914644896801296
+    }
+  ],
+  "surface_and_vrp": [
+    {
+      "split": "development",
+      "days": 76,
+      "mean_daily_mse_spread_common_q": 61.69799905020089,
+      "mean_daily_mse_spread_free_q": 42.85986800784436,
+      "model_30d_vrp_median": 0.0003571932051324765,
+      "model_30d_vrp_quantiles": [
+        0.0002560151616632409,
+        0.0005203754956859593
+      ]
+    },
+    {
+      "split": "validation",
+      "days": 25,
+      "mean_daily_mse_spread_common_q": 228.70285714268283,
+      "mean_daily_mse_spread_free_q": 34.137842146342855,
+      "model_30d_vrp_median": 0.00038646947729859937,
+      "model_30d_vrp_quantiles": [
+        0.00031156721543417414,
+        0.0005014549485900626
+      ]
+    },
+    {
+      "split": "test",
+      "days": 26,
+      "mean_daily_mse_spread_common_q": 202.51620592318963,
+      "mean_daily_mse_spread_free_q": 41.52225407662808,
+      "model_30d_vrp_median": 0.00028386435886553396,
+      "model_30d_vrp_quantiles": [
+        0.0002438708818813495,
+        0.00030238115416996017
+      ]
+    }
+  ],
+  "interpretation": "Sequential plug-in with extracted variance as error-free proxy for transition likelihood. Not a joint latent-state likelihood, identified market price of risk, or confidence interval."
+}
