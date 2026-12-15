@@ -231,3 +231,13 @@ reduced parameter changes but did not improve the selected validation loss;
 Heston showed no clear advantage over the sticky smile in the final block.
 No virgin test set, confidence set for Feller, P-measure forecast, hedging
 or independent reproduction claim. The QE proof labels remain unchanged.
+
+## 2026-12-15 — restricted P/Q proxy and historical hedge diagnostics
+[Results](EMPIRICAL_PHYSICAL_RESULTS.md), [protocol](EMPIRICAL_PHYSICAL_PROTOCOL.md).
+EXPLORATORY_PHYSICAL_AND_HEDGE_CHARACTERIZATION. Common Q and conditional
+CIR proxy likelihood; weak identification, no reliable variance risk
+premium estimate. 5,115 matched contract-date observations; indicative
+index-proxy hedge, not executable P&L. Black practitioner delta lower
+final RMSE than Heston variants, not universal. Joint latent inference,
+synchronized tradable hedge, VaR/ES validation and replication remain open.
+QE theoretical classifications unchanged.

@@ -1,0 +1,29 @@
+{
+  "primary_commit": "a40564edf2245c90513b06d0f3d0493d0cc6a175",
+  "audit_and_information_commit": "a93d05c1a861300248252340e5fdacf699c8be9e",
+  "python": "3.11.18",
+  "platform": "Darwin 23.6.0 x86_64",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pytest": "9.2.0",
+    "ruff": "0.17.6"
+  },
+  "thread_settings": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "local_hashes": {
+    "panels_PRIVATE.json": "c9f898f8be0225303660e2ffbc1d1b7165e698d07bfe1fca5675a12dd797afd2",
+    "temporal/temporal_PRIVATE.json": "fd4b636789ceb907300c58e316e70173250a36f379433b3c428e349f6549d10e",
+    "physical/physical_PRIVATE.json": "43cb97f2514d027d32e90710d13bffb97b4c8f3e0d0815ab61f687ff8c0e7fc8",
+    "physical/hedge_PRIVATE.json": "2920ff65914d6dff7e9cec2f12f2348e8674b89359103983b6034eba81e4d6a5",
+    "physical/physical_summary.json": "6d4d20debaadc34638c714333d148035388c37c420dd0cd25d595c93965a7de1",
+    "physical/hedge_summary.json": "fec60783af2290d1fa5b5117f2c0914bc8bca7dd24da98045554ae23d4512e13",
+    "physical/information_summary.json": "8c3a47c7515f085cd68ea3570950d2fb92bcbacf2ddb2cbe4d2a7492e5457c24",
+    "physical/hedge_match_audit.json": "5c79b864fb0ecb54b513d49cd1d86974bbbd5503fa20a8d94be099d3d8a24330"
+  },
+  "observations": 5115,
+  "tests": 17,
+  "scope": "Primary experiment, independent contract metadata audit and targeted tests completed; no full numerical replay or external replication."
+}

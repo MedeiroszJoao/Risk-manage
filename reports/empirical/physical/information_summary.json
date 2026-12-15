@@ -1,0 +1,8 @@
+{
+  "conditional_continuous_path_fisher_information": 0.02474449102883933,
+  "oracle_cramer_rao_sd_lower_bound": 6.357124800348465,
+  "conditional_path_kl_p_to_q": 0.00029558837265379097,
+  "pinsker_tv_upper_bound": 0.012157063227889188,
+  "equal_prior_minimum_testing_error_lower_bound": 0.4939214683860554,
+  "scope": "Assumes known initial state, a and xi, continuous true variance observation, differentiable likelihood, admissible equivalent measures; conditional oracle, not an inference result for option proxies."
+}

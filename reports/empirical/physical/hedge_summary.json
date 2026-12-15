@@ -1,0 +1,352 @@
+{
+  "coverage": {
+    "development": {
+      "initiated": 3075,
+      "matched": 3075,
+      "invalid_iv": 0,
+      "expired": 0
+    },
+    "validation": {
+      "initiated": 1065,
+      "matched": 1065,
+      "invalid_iv": 0,
+      "expired": 0
+    },
+    "test": {
+      "initiated": 975,
+      "matched": 975,
+      "invalid_iv": 0,
+      "expired": 0
+    }
+  },
+  "empirical_beta": -0.00007160270374011768,
+  "scores": [
+    {
+      "split": "development",
+      "method": "unhedged",
+      "days": 75,
+      "observations": 3075,
+      "rmse": 13.492554139700978,
+      "mean": -0.016045395049290687,
+      "std": 13.494739044012062,
+      "equal_day_rmse": 13.520171269819924,
+      "roundtrip_option_cost_rmse": 13.506405185824914,
+      "roundtrip_option_cost_mean": -0.8295192298425992
+    },
+    {
+      "split": "development",
+      "method": "bs",
+      "days": 75,
+      "observations": 3075,
+      "rmse": 2.751175163494764,
+      "mean": -0.03177753687352506,
+      "std": 2.751439058488012,
+      "equal_day_rmse": 2.7742081619021692,
+      "roundtrip_option_cost_rmse": 2.919896065108751,
+      "roundtrip_option_cost_mean": -0.8452513716668337
+    },
+    {
+      "split": "development",
+      "method": "heston",
+      "days": 75,
+      "observations": 3075,
+      "rmse": 4.458352412162792,
+      "mean": -0.022635674815928722,
+      "std": 4.459020052426224,
+      "equal_day_rmse": 4.55388834215344,
+      "roundtrip_option_cost_rmse": 4.576634146259514,
+      "roundtrip_option_cost_mean": -0.8361095096092372
+    },
+    {
+      "split": "development",
+      "method": "mv",
+      "days": 75,
+      "observations": 3075,
+      "rmse": 4.461827043033704,
+      "mean": -0.01500752928109581,
+      "std": 4.462527476983805,
+      "equal_day_rmse": 4.415935574676139,
+      "roundtrip_option_cost_rmse": 4.540482690083501,
+      "roundtrip_option_cost_mean": -0.8284813640744045
+    },
+    {
+      "split": "development",
+      "method": "empirical_bs",
+      "days": 75,
+      "observations": 3075,
+      "rmse": 2.7511957465462946,
+      "mean": -0.03177264323168819,
+      "std": 2.7514597027929444,
+      "equal_day_rmse": 2.774208074168739,
+      "roundtrip_option_cost_rmse": 2.919908949663366,
+      "roundtrip_option_cost_mean": -0.8452464780249969
+    },
+    {
+      "split": "validation",
+      "method": "unhedged",
+      "days": 25,
+      "observations": 1065,
+      "rmse": 16.545231521950434,
+      "mean": -0.38711285678348195,
+      "std": 16.548473275469902,
+      "equal_day_rmse": 16.57257215189424,
+      "roundtrip_option_cost_rmse": 16.599966116178457,
+      "roundtrip_option_cost_mean": -1.4072187274497636
+    },
+    {
+      "split": "validation",
+      "method": "bs",
+      "days": 25,
+      "observations": 1065,
+      "rmse": 5.1751039791396,
+      "mean": -0.3857138257480117,
+      "std": 5.163134414777446,
+      "equal_day_rmse": 5.169752099987059,
+      "roundtrip_option_cost_rmse": 5.533323844079078,
+      "roundtrip_option_cost_mean": -1.4058196964142933
+    },
+    {
+      "split": "validation",
+      "method": "heston",
+      "days": 25,
+      "observations": 1065,
+      "rmse": 4.615948228780932,
+      "mean": -0.854249147904151,
+      "std": 4.538345067535856,
+      "equal_day_rmse": 4.611482621184482,
+      "roundtrip_option_cost_rmse": 5.095341849907276,
+      "roundtrip_option_cost_mean": -1.8743550185704323
+    },
+    {
+      "split": "validation",
+      "method": "mv",
+      "days": 25,
+      "observations": 1065,
+      "rmse": 7.368501942013455,
+      "mean": 0.0888171094538656,
+      "std": 7.371428215991995,
+      "equal_day_rmse": 7.3714419056849385,
+      "roundtrip_option_cost_rmse": 7.56651218062749,
+      "roundtrip_option_cost_mean": -0.9312887612124154
+    },
+    {
+      "split": "validation",
+      "method": "empirical_bs",
+      "days": 25,
+      "observations": 1065,
+      "rmse": 5.175478448543043,
+      "mean": -0.38559237828473863,
+      "std": 5.163519184194225,
+      "equal_day_rmse": 5.170127911084437,
+      "roundtrip_option_cost_rmse": 5.533653435055158,
+      "roundtrip_option_cost_mean": -1.4056982489510201
+    },
+    {
+      "split": "test",
+      "method": "unhedged",
+      "days": 26,
+      "observations": 975,
+      "rmse": 11.048556210576615,
+      "mean": -0.30033285886099187,
+      "std": 11.050141675871544,
+      "equal_day_rmse": 11.08274170655575,
+      "roundtrip_option_cost_rmse": 11.165678223996252,
+      "roundtrip_option_cost_mean": -1.2124062057330984
+    },
+    {
+      "split": "test",
+      "method": "bs",
+      "days": 26,
+      "observations": 975,
+      "rmse": 2.657553509189725,
+      "mean": -0.43387881150474805,
+      "std": 2.6232418254714873,
+      "equal_day_rmse": 2.654528202555059,
+      "roundtrip_option_cost_rmse": 3.4052810947493715,
+      "roundtrip_option_cost_mean": -1.3459521583768546
+    },
+    {
+      "split": "test",
+      "method": "heston",
+      "days": 26,
+      "observations": 975,
+      "rmse": 3.5193098367651574,
+      "mean": -0.1492043376249983,
+      "std": 3.517950127350865,
+      "equal_day_rmse": 3.524522868506498,
+      "roundtrip_option_cost_rmse": 3.889310851394434,
+      "roundtrip_option_cost_mean": -1.0612776844971048
+    },
+    {
+      "split": "test",
+      "method": "mv",
+      "days": 26,
+      "observations": 975,
+      "rmse": 4.098475948895098,
+      "mean": -0.847739757397941,
+      "std": 4.01190110286276,
+      "equal_day_rmse": 4.103662430359738,
+      "roundtrip_option_cost_rmse": 4.787101892697887,
+      "roundtrip_option_cost_mean": -1.7598131042700476
+    },
+    {
+      "split": "test",
+      "method": "empirical_bs",
+      "days": 26,
+      "observations": 975,
+      "rmse": 2.657608816519007,
+      "mean": -0.4339365711617664,
+      "std": 2.623288350137842,
+      "equal_day_rmse": 2.6545839950784833,
+      "roundtrip_option_cost_rmse": 3.405381490057847,
+      "roundtrip_option_cost_mean": -1.3460099180338732
+    }
+  ],
+  "paired": [
+    {
+      "split": "development",
+      "method": "heston",
+      "days": 75,
+      "mean_daily_mse_difference_vs_bs": 13.041668107236397,
+      "block_intervals": {
+        "5": [
+          6.291433696341006,
+          21.55785515219131
+        ],
+        "10": [
+          6.509798321698469,
+          20.415032588859766
+        ]
+      }
+    },
+    {
+      "split": "development",
+      "method": "mv",
+      "days": 75,
+      "mean_daily_mse_difference_vs_bs": 11.804256074125671,
+      "block_intervals": {
+        "5": [
+          5.921300380853182,
+          18.13846146656813
+        ],
+        "10": [
+          5.8082709982271785,
+          18.34787867087337
+        ]
+      }
+    },
+    {
+      "split": "development",
+      "method": "empirical_bs",
+      "days": 75,
+      "mean_daily_mse_difference_vs_bs": -4.867815871774835e-7,
+      "block_intervals": {
+        "5": [
+          -0.0011468516061220854,
+          0.0010646100374383995
+        ],
+        "10": [
+          -0.0011190864091122374,
+          0.0010875212573035224
+        ]
+      }
+    },
+    {
+      "split": "validation",
+      "method": "heston",
+      "days": 25,
+      "mean_daily_mse_difference_vs_bs": -5.460564809834108,
+      "block_intervals": {
+        "5": [
+          -16.674774165715746,
+          1.5639461238999652
+        ],
+        "10": [
+          -15.491971787987799,
+          0.9520470657477461
+        ]
+      }
+    },
+    {
+      "split": "validation",
+      "method": "mv",
+      "days": 25,
+      "mean_daily_mse_difference_vs_bs": 27.611818993567386,
+      "block_intervals": {
+        "5": [
+          9.24160130717193,
+          56.229736228693504
+        ],
+        "10": [
+          10.72244308351064,
+          52.58161361259927
+        ]
+      }
+    },
+    {
+      "split": "validation",
+      "method": "empirical_bs",
+      "days": 25,
+      "mean_daily_mse_difference_vs_bs": 0.003885841653716522,
+      "block_intervals": {
+        "5": [
+          0.0009844031885597202,
+          0.008587851775990824
+        ],
+        "10": [
+          0.0012460134121055732,
+          0.00808478811097746
+        ]
+      }
+    },
+    {
+      "split": "test",
+      "method": "heston",
+      "days": 26,
+      "mean_daily_mse_difference_vs_bs": 5.375741472465081,
+      "block_intervals": {
+        "5": [
+          1.4026034793623074,
+          9.619742419336436
+        ],
+        "10": [
+          1.468061648859468,
+          9.556440697128988
+        ]
+      }
+    },
+    {
+      "split": "test",
+      "method": "mv",
+      "days": 26,
+      "mean_daily_mse_difference_vs_bs": 9.793525364185795,
+      "block_intervals": {
+        "5": [
+          3.4595623417723704,
+          19.751578713133373
+        ],
+        "10": [
+          3.608576239382339,
+          18.619951472643606
+        ]
+      }
+    },
+    {
+      "split": "test",
+      "method": "empirical_bs",
+      "days": 26,
+      "mean_daily_mse_difference_vs_bs": 0.00029620876665016935,
+      "block_intervals": {
+        "5": [
+          -0.0005703887134406768,
+          0.0014812461576238158
+        ],
+        "10": [
+          -0.0005819517974753795,
+          0.0014457633066515348
+        ]
+      }
+    }
+  ],
+  "scope": "Long option, short synthetic index exposure; indicative EOD P&L, not executable hedge. No futures/ETF basis or costs, quote synchronization or actual dividends."
+}
