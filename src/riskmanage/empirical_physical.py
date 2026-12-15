@@ -123,6 +123,23 @@ def expected_integral(v,k,a,h):
     return theta*h+(v-theta)*(-np.expm1(-k*h))/k
 
 
+def oracle_information(p, private):
+    """Conditional continuous-path information, not option-data inference."""
+    q, proxy = p["common_q"], p["p_proxy"]
+    t, a, k = proxy["calendar_years"], proxy["shared_intercept"], proxy["kappa"]
+    xi, kq = q["xi"], q["kappa"]
+    v0 = math.exp(private["state_log_variance"][0])
+    info = expected_integral(v0, k, a, t) / xi**2
+    kl = (kq-k)**2*info/2
+    tv = min(1., math.sqrt(kl/2))
+    return {"conditional_continuous_path_fisher_information": float(info),
+            "oracle_cramer_rao_sd_lower_bound": 1/math.sqrt(info),
+            "conditional_path_kl_p_to_q": float(kl),
+            "pinsker_tv_upper_bound": tv,
+            "equal_prior_minimum_testing_error_lower_bound": (1-tv)/2,
+            "scope": "Assumes known initial state, a and xi, continuous true variance observation, differentiable likelihood, admissible equivalent measures; conditional oracle, not an inference result for option proxies."}
+
+
 def bootstrap_p(k,a,xi,v0,dt):
     """Oracle conditional parametric sensitivity, NOT a CI for latent data."""
     rng=np.random.default_rng(2026121502)
@@ -361,6 +378,7 @@ def run(panels,temporal,archive,out):
     p,private=physical(days,fits)
     (out/"physical_PRIVATE.json").write_text(json.dumps(private,allow_nan=False))
     (out/"physical_summary.json").write_text(json.dumps(p,indent=2,allow_nan=False)+"\n")
+    (out/"information_summary.json").write_text(json.dumps(oracle_information(p,private),indent=2,allow_nan=False)+"\n")
     print("Restricted P/Q proxy inference complete",flush=True)
     rows,cov=hedge_rows(days,fits,archive)
     h=hedge_report(rows,cov)
