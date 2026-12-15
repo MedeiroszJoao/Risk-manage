@@ -298,12 +298,14 @@ def run(panels,out,max_days=None):
         panel=Panel(day,24); refined=Panel(day,48)
         audit_ref=day["split"] not in seen_splits
         for name,constrained in (("heston_free",False),("heston_feller",True)):
-            try:
-                if name in prev:
-                    # Forecast-like conditional reprice: all five previous fitted
-                    # parameters frozen; current day's reference forwards allowed.
+            if name in prev:
+                try:
+                    # Prior frozen parameters; current reference forwards allowed.
                     v=refined.prices(prev[name])
                     add(day,panel,name+"_previous",v,{"conditional_next_surface":~panel.train})
+                except (ValueError,ArithmeticError,FloatingPointError) as e:
+                    failures.append({"date":day["date"],"model":name+"_previous","error":str(e)})
+            try:
                 p,detail=fit_heston(panel,constrained,prev.get(name))
                 coarse=panel.prices(p); vals=refined.prices(p)
                 diff=float(np.max(np.abs(vals-coarse)/panel.scale))
