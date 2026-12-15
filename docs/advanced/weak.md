@@ -12,7 +12,7 @@ Write X for log spot, V for variance, b for carry, k for positive mean reversion
 
 P_s f is the exact conditional expectation at horizon s, solving the backward equation ∂_s u=Lu where regular. Discounted pricing adds −ru for constant r. Q_h denotes one ideal Andersen transition with equal trapezoid weights and threshold 1.5. We compare Q_h^g with P_T at h=T/g.
 
-## Restricted upper bound · THEORETICALLY_PROVEN within the stated model
+## Restricted upper bound · INTERNAL_PROOF_PENDING_INDEPENDENT_REVIEW within the stated model
 
 For constant parameters as above, fixed finite T, v₀≥0, q purely imaginary and Re t≤0, set f(x,v)=exp(qx+tv). Then for all sufficiently small h, the absolute expectation error at (x₀,v₀) is at most C(1+v₀)h². The constant may depend on both frequencies. We use exact arithmetic and independent continuous innovations. We assume the usual nonnegative CIR solution. This derivation claims no priority.
 
