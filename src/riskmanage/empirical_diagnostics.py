@@ -70,14 +70,14 @@ def paired_scores(scores):
                     continue
                 data=[]
                 for d in dates:
-                    l,r=a[d],b[d]
-                    if l["n"]!=r["n"]:
+                    left,right=a[d],b[d]
+                    if left["n"]!=right["n"]:
                         raise ValueError("unequal paired sample")
                     # Daily differences: alternative minus free; positive spread
                     # and price differences favor free Heston.
-                    data.append([math.sqrt(r["sq_price"]/r["n"])-math.sqrt(l["sq_price"]/l["n"]),
-                                 math.sqrt(r["sq_spread"]/r["n"])-math.sqrt(l["sq_spread"]/l["n"]),
-                                 r["hit"]/r["n"]-l["hit"]/l["n"]])
+                    data.append([math.sqrt(right["sq_price"]/right["n"])-math.sqrt(left["sq_price"]/left["n"]),
+                                 math.sqrt(right["sq_spread"]/right["n"])-math.sqrt(left["sq_spread"]/left["n"]),
+                                 right["hit"]/right["n"]-left["hit"]/left["n"]])
                 arr=np.array(data)
                 row={"split":split,"partition":part,"alternative":model,
                      "common_days":len(dates),"quotes":sum(a[d]["n"] for d in dates),
