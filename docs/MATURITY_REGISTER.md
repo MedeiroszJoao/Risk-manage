@@ -180,11 +180,11 @@ refer to the ideal or finite implementation explicitly distinguished in each pap
 | Conditional bridge variance × cost gain | STATISTICALLY_CONFIRMED | Two primary 4096-point comparisons, nominal two-comparison bootstrap procedure |
 | Sampling powers and coverage | EMPIRICALLY_CHARACTERIZED | Six finite budgets, outer coverage experiment at two levels |
 | Universal control efficiency | INCONCLUSIVE | Retraining costs and coefficient instability |
-| Weak O(h²) upper bound | THEORETICALLY_PROVEN | Internal derivation, ideal fixed bounded joint Fourier–Laplace modes only |
+| Weak O(h²) upper bound | INTERNAL_PROOF_PENDING_INDEPENDENT_REVIEW | Internal derivation, ideal fixed bounded joint Fourier–Laplace modes only |
 | Operator refinement | NUMERICALLY_VERIFIED | Synthetic cases, sensitivity rather than certified enclosure |
 | Call and digital exponents | EMPIRICALLY_CHARACTERIZED | Final four grids through 64 steps |
 | Full weak expansion for nonsmooth payoffs | OPEN_RESEARCH_PROBLEM | No integrable frequency-uniform remainder established |
-| Same-driver L² grid convergence with logarithmic upper bound | THEORETICALLY_PROVEN | Internal appendix argument for ideal variance, log spot and integrated variance with fixed positive CIR coefficients |
+| Same-driver L² grid convergence with logarithmic upper bound | INTERNAL_PROOF_PENDING_INDEPENDENT_REVIEW | Internal appendix argument for ideal variance, log spot and integrated variance with fixed positive CIR coefficients |
 | Algebraic strong order | INCONCLUSIVE | All ten terminal variance fits fail reference stability |
 | Interpretation of fitted exponents as reference-independent | CONTRADICTED | Numerical family and refinement changes |
 | Joint precision planning | FORMAL_DERIVATION | Empirical projections, no certified tolerance guarantee |
