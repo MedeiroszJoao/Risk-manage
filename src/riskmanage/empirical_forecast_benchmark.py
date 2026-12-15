@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .empirical_calibration import Panel, black, decode
+from .empirical_calibration import Panel, black
 from .empirical_temporal import previous_inputs, freeze_score, loss, aggregate
 from .empirical_diagnostics import block_interval
 
