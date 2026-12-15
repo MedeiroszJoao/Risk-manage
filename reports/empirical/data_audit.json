@@ -1,0 +1,32 @@
+{
+  "source": "HistoricalData.net options_sample_2022H2",
+  "manifest_sha256": "be929e8164c92a6c0368af2e0877eb077bbc6cdaa5cb27365de5d102e958e160",
+  "archive_sha256": "8517b069f4d41e44f950dc79a3cdab694359b0fae91664190011e39dd8e48b76",
+  "first_day": "2022-07-01",
+  "last_day": "2022-12-30",
+  "counts": {
+    "rows": 4294301,
+    "underlying_KO": 101062,
+    "underlying_SPX": 845643,
+    "underlying_SPXW": 1635844,
+    "spxw_pm_european": 1635844,
+    "maturity_excluded": 445469,
+    "quote_filter_pass": 1101471,
+    "quote_filter_excluded": 88904,
+    "underlying_SPY": 1086492,
+    "underlying_TSLA": 625260,
+    "days_eligible": 127,
+    "selected_expiries": 961,
+    "selected_quotes": 14820,
+    "verified_files": 127,
+    "insufficient_grid": 90
+  },
+  "split_counts": {
+    "development": 76,
+    "validation": 25,
+    "test": 26
+  },
+  "rate_carried_forward_dates": 2,
+  "timestamp_limit": "No same-instant NBBO claim; EOD archive.",
+  "rate_limit": "Interpolated Treasury par yield used as continuous zero-rate proxy, not a bootstrapped curve."
+}

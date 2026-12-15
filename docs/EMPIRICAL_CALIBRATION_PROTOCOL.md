@@ -68,3 +68,38 @@ be non-reconstructive aggregate summaries. This stage does not establish empiric
 hedging or P-measure forecasts, uncertainty intervals, full historical coverage,
 FRTB compliance or market-tested QE-M bias correction. Independent comparison of
 the asymptotic QE-M predictions at calibrated parameters is a follow-on gate.
+
+## Additional diagnostics (exploratory, after primary protocol freeze)
+
+The diagnostics module compares matched dates and equal-day losses, using a
+2000-replicate circular moving-block bootstrap at block lengths 5 and 10.
+These intervals are descriptive (particularly with only 26 test dates), not
+independent quote-level inference or multiplicity-adjusted confirmation.
+Finite-grid vertical and butterfly feasibility is an LP on the **selected**
+bid-ask intervals after parity conversion, not proof of executable market
+arbitrage or full calendar feasibility. Dense eligible mid-quote slopes are
+reported separately. Sensitivity removes each training expiry in turn on the
+first, middle and last test dates. This is a robustness diagnostic, not a
+confidence set for the parameter vector.
+
+The QE bridge diagnostic uses those same three dates, two distinct maturities
+nearest 35 and 180 days, and the selected quote closest to the inferred ATM.
+It uses 16 independent 4096-point Sobol scrambles at nested grids 8, 32, 128,
+analytical conditioning of the stock innovation, and the production adaptive
+Fourier reference under the same calibrated parameters. For puts, conditional
+put-call parity is applied before averaging. Student-t intervals with a
+Bonferroni reserve for 18 cells quantify nominal randomization uncertainty;
+finite digital implementation bias and quadrature error are not certified.
+The comparison is separate from Fourier-to-market model residuals. The
+diagnostic does not estimate asymptotic order or validate a weak-bias correction.
+
+    python -m riskmanage.empirical_diagnostics --panels reports/generated/empirical/panels_PRIVATE.json --daily reports/generated/empirical/daily_PRIVATE.json --out reports/generated/empirical
+
+The first three development sessions were a smoke run only. No numerical
+threshold or model-selection rule was changed in response to that smoke run.
+Primary execution and final-code replay are documented separately. The only
+subsequent change to the primary code separates prior-day repricing failures
+from same-day calibration failures; neither execution encountered failures.
+No new model was selected using the final block. All same-day holdouts are
+conditional on same-day parity forwards and daily training quotes, so they are
+not a prospective chronological forecast test.

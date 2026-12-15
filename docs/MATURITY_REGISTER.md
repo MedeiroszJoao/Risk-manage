@@ -204,3 +204,19 @@ its specified ideal regimes. All proofs remain
 | Strong grid bounds for positive Feller index, sharp joint RMS order one-half for index above three and positive start | INDEPENDENT_DERIVATION |
 | Sharp variance rate in all regimes and full Fourier certification | OPEN_RESEARCH_PROBLEM |
 | Finite-grid deterministic comparisons and enclosed safe Laplace biases | NUMERICALLY_VERIFIED |
+
+
+## 2026-12-15 — empirical SPXW calibration
+See [results](EMPIRICAL_CALIBRATION_RESULTS.md) and [protocol](EMPIRICAL_CALIBRATION_PROTOCOL.md).
+An initial empirical historical EOD study now supersedes the earlier
+synthetic-only calibration statement in its **specific** scope: HistoricalData.net
+2022 H2 SPXW European PM, 127 sessions, 14,820 selected quotes. Free and
+Feller-constrained Heston, SSVI and Black term benchmarks; separate conditional
+strike/maturity holdouts; previous-parameter reprice and diagnostic comparison
+under actual fitted parameters. File checks and local replay completed; no
+bitwise equality or external replication claim. Classification:
+EMPIRICALLY_CHARACTERIZED. No quote timestamp, bootstrapped discount curve,
+independent source authentication, calibrated parameter confidence intervals,
+prospective forecast, empirical desk hedge validation or regulatory assessment.
+All QE theoretical proof labels remain unchanged. Raw market data and per-day
+outputs are not published.
