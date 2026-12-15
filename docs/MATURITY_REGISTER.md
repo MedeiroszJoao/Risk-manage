@@ -220,3 +220,14 @@ independent source authentication, calibrated parameter confidence intervals,
 prospective forecast, empirical desk hedge validation or regulatory assessment.
 All QE theoretical proof labels remain unchanged. Raw market data and per-day
 outputs are not published.
+
+## 2026-12-15 — temporal calibration and practical identification
+[Results](EMPIRICAL_TEMPORAL_RESULTS.md), [frozen protocol](EMPIRICAL_TEMPORAL_PROTOCOL.md).
+EXPLORATORY_TEMPORAL_CHARACTERIZATION on the previously examined PR15 sample.
+Analytical price Jacobian, 430 sequential calibration fits, frozen selection
+(lambda=0), 30 constrained Feller profiles, causal prior-input prediction,
+supplementary sticky-smile and matched persistence benchmarks. Regularization
+reduced parameter changes but did not improve the selected validation loss;
+Heston showed no clear advantage over the sticky smile in the final block.
+No virgin test set, confidence set for Feller, P-measure forecast, hedging
+or independent reproduction claim. The QE proof labels remain unchanged.

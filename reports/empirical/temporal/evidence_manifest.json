@@ -1,0 +1,30 @@
+{
+  "source_commit": "3e004025b41f5488f0057f116af52596d942f3b2",
+  "benchmark_commit": "469e9b5e5326e4e637a9acc7282e47e0728e4249",
+  "python": "3.11.18",
+  "platform": "Darwin 23.6.0 x86_64",
+  "packages": {
+    "numpy": "2.4.6",
+    "scipy": "1.17.1",
+    "pytest": "9.2.0",
+    "ruff": "0.17.6"
+  },
+  "thread_settings": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1"
+  },
+  "local_hashes": {
+    "panels_PRIVATE.json": "c9f898f8be0225303660e2ffbc1d1b7165e698d07bfe1fca5675a12dd797afd2",
+    "temporal/temporal_PRIVATE.json": "fd4b636789ceb907300c58e316e70173250a36f379433b3c428e349f6549d10e",
+    "temporal/temporal_summary.json": "37eee29b95d15eba144ef285fda3a1050f3dd611e140b6248bb9ee87fdc44713",
+    "temporal/benchmark.json": "4a36bbd36c62aa4bcc32e5799755349d3f8d421aea6c007611d2793a9ad0301f"
+  },
+  "counts": {
+    "days": 127,
+    "fit_records": 430,
+    "profile_fits": 30,
+    "score_records": 1282,
+    "empirical_tests": 12
+  },
+  "replay": "Not independently replayed; no bitwise or external replication claim."
+}

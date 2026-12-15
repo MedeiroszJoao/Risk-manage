@@ -1,0 +1,557 @@
+{
+  "selected_lambda": 0,
+  "candidate_lambdas": [
+    0,
+    1,
+    10,
+    100
+  ],
+  "scores": [
+    {
+      "split": "development",
+      "lambda": 0,
+      "kind": "conditional_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 4.534044644792566,
+      "spread_rmse": 11.299074518520593,
+      "mean_daily_price_rmse": 4.15072867849627,
+      "mean_daily_spread_rmse": 10.215657813594934,
+      "bidask_hit": 0.08390243902439025
+    },
+    {
+      "split": "development",
+      "lambda": 0,
+      "kind": "same_day_holdout",
+      "days": 76,
+      "quotes": 3118,
+      "price_rmse": 2.7266375897522925,
+      "spread_rmse": 6.535973018864704,
+      "mean_daily_price_rmse": 2.5956986058059988,
+      "mean_daily_spread_rmse": 6.158104341351843,
+      "bidask_hit": 0.15586914688903142
+    },
+    {
+      "split": "development",
+      "lambda": 0,
+      "kind": "strict_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 13.850509598088756,
+      "spread_rmse": 33.009265418833394,
+      "mean_daily_price_rmse": 11.26656563248059,
+      "mean_daily_spread_rmse": 27.027716529634016,
+      "bidask_hit": 0.047479674796747966
+    },
+    {
+      "split": "development",
+      "lambda": 1,
+      "kind": "conditional_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 4.536222266464126,
+      "spread_rmse": 11.290035990818573,
+      "mean_daily_price_rmse": 4.149799455651737,
+      "mean_daily_spread_rmse": 10.199716020892899,
+      "bidask_hit": 0.08520325203252033
+    },
+    {
+      "split": "development",
+      "lambda": 1,
+      "kind": "same_day_holdout",
+      "days": 76,
+      "quotes": 3118,
+      "price_rmse": 2.7235450620247863,
+      "spread_rmse": 6.52675753218456,
+      "mean_daily_price_rmse": 2.5951621029513277,
+      "mean_daily_spread_rmse": 6.150514397521976,
+      "bidask_hit": 0.15490699166132135
+    },
+    {
+      "split": "development",
+      "lambda": 1,
+      "kind": "strict_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 13.849197574903446,
+      "spread_rmse": 33.02704911367223,
+      "mean_daily_price_rmse": 11.26621502392386,
+      "mean_daily_spread_rmse": 27.040321187864205,
+      "bidask_hit": 0.045853658536585365
+    },
+    {
+      "split": "development",
+      "lambda": 10,
+      "kind": "conditional_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 4.545524187792825,
+      "spread_rmse": 11.291221703625393,
+      "mean_daily_price_rmse": 4.158871033888572,
+      "mean_daily_spread_rmse": 10.209919299563692,
+      "bidask_hit": 0.08780487804878048
+    },
+    {
+      "split": "development",
+      "lambda": 10,
+      "kind": "same_day_holdout",
+      "days": 76,
+      "quotes": 3118,
+      "price_rmse": 2.7194518736295503,
+      "spread_rmse": 6.514865727501119,
+      "mean_daily_price_rmse": 2.5933072218832565,
+      "mean_daily_spread_rmse": 6.150620065913694,
+      "bidask_hit": 0.15907633098139834
+    },
+    {
+      "split": "development",
+      "lambda": 10,
+      "kind": "strict_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 13.837097345673886,
+      "spread_rmse": 33.042023574999064,
+      "mean_daily_price_rmse": 11.259901497399106,
+      "mean_daily_spread_rmse": 27.07821740292759,
+      "bidask_hit": 0.04780487804878049
+    },
+    {
+      "split": "development",
+      "lambda": 100,
+      "kind": "conditional_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 4.512568938171609,
+      "spread_rmse": 11.296290081424985,
+      "mean_daily_price_rmse": 4.10853843096882,
+      "mean_daily_spread_rmse": 10.222115036590855,
+      "bidask_hit": 0.08845528455284553
+    },
+    {
+      "split": "development",
+      "lambda": 100,
+      "kind": "same_day_holdout",
+      "days": 76,
+      "quotes": 3118,
+      "price_rmse": 2.633147847053733,
+      "spread_rmse": 6.5598623638021945,
+      "mean_daily_price_rmse": 2.4988192891651018,
+      "mean_daily_spread_rmse": 6.214295456420581,
+      "bidask_hit": 0.16228351507376523
+    },
+    {
+      "split": "development",
+      "lambda": 100,
+      "kind": "strict_forecast",
+      "days": 75,
+      "quotes": 3075,
+      "price_rmse": 13.834830023461024,
+      "spread_rmse": 33.110156770018385,
+      "mean_daily_price_rmse": 11.250528547696144,
+      "mean_daily_spread_rmse": 27.22848935558044,
+      "bidask_hit": 0.044227642276422764
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "kind": "conditional_forecast",
+      "days": 26,
+      "quotes": 981,
+      "price_rmse": 4.533683293910915,
+      "spread_rmse": 11.427430524762281,
+      "mean_daily_price_rmse": 4.254172614463855,
+      "mean_daily_spread_rmse": 10.671505103399388,
+      "bidask_hit": 0.07543323139653414
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "kind": "same_day_holdout",
+      "days": 26,
+      "quotes": 981,
+      "price_rmse": 2.762903709280639,
+      "spread_rmse": 6.433220178994832,
+      "mean_daily_price_rmse": 2.6507852038516546,
+      "mean_daily_spread_rmse": 6.238905212294929,
+      "bidask_hit": 0.17023445463812437
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "kind": "strict_forecast",
+      "days": 26,
+      "quotes": 981,
+      "price_rmse": 11.360636954478428,
+      "spread_rmse": 29.07892928698096,
+      "mean_daily_price_rmse": 9.588338288048313,
+      "mean_daily_spread_rmse": 24.599593448311687,
+      "bidask_hit": 0.059123343527013254
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "kind": "conditional_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 4.010304804016014,
+      "spread_rmse": 9.204555301631562,
+      "mean_daily_price_rmse": 3.63691991373694,
+      "mean_daily_spread_rmse": 8.61777145442776,
+      "bidask_hit": 0.10387157695939565
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "kind": "same_day_holdout",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 2.4897162210977974,
+      "spread_rmse": 5.790722714555773,
+      "mean_daily_price_rmse": 2.3540307948033825,
+      "mean_daily_spread_rmse": 5.58090044936178,
+      "bidask_hit": 0.210576015108593
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "kind": "strict_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 16.34183936351396,
+      "spread_rmse": 37.69729852758236,
+      "mean_daily_price_rmse": 12.50341136026912,
+      "mean_daily_spread_rmse": 28.556400730928445,
+      "bidask_hit": 0.042492917847025496
+    },
+    {
+      "split": "validation",
+      "lambda": 1,
+      "kind": "conditional_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 3.999193925618531,
+      "spread_rmse": 9.181521272506505,
+      "mean_daily_price_rmse": 3.63722866091372,
+      "mean_daily_spread_rmse": 8.617456551350044,
+      "bidask_hit": 0.10387157695939565
+    },
+    {
+      "split": "validation",
+      "lambda": 1,
+      "kind": "same_day_holdout",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 2.478687513008221,
+      "spread_rmse": 5.803872883284146,
+      "mean_daily_price_rmse": 2.353154598018214,
+      "mean_daily_spread_rmse": 5.597878433082916,
+      "bidask_hit": 0.20302171860245516
+    },
+    {
+      "split": "validation",
+      "lambda": 1,
+      "kind": "strict_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 16.341596722930866,
+      "spread_rmse": 37.75543645938262,
+      "mean_daily_price_rmse": 12.497909997584424,
+      "mean_daily_spread_rmse": 28.633024553103205,
+      "bidask_hit": 0.04154863078375826
+    },
+    {
+      "split": "validation",
+      "lambda": 10,
+      "kind": "conditional_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 4.070398438563739,
+      "spread_rmse": 9.225097110598403,
+      "mean_daily_price_rmse": 3.7156567404592056,
+      "mean_daily_spread_rmse": 8.667342777553953,
+      "bidask_hit": 0.10103871576959396
+    },
+    {
+      "split": "validation",
+      "lambda": 10,
+      "kind": "same_day_holdout",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 2.5368949153173506,
+      "spread_rmse": 5.8737132661132065,
+      "mean_daily_price_rmse": 2.4591615902858264,
+      "mean_daily_spread_rmse": 5.6995346243201945,
+      "bidask_hit": 0.18035882908404155
+    },
+    {
+      "split": "validation",
+      "lambda": 10,
+      "kind": "strict_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 16.362314361883406,
+      "spread_rmse": 37.80278694645998,
+      "mean_daily_price_rmse": 12.542582214894827,
+      "mean_daily_spread_rmse": 28.69202277253688,
+      "bidask_hit": 0.031161473087818695
+    },
+    {
+      "split": "validation",
+      "lambda": 100,
+      "kind": "conditional_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 4.294974204300037,
+      "spread_rmse": 9.495159353482967,
+      "mean_daily_price_rmse": 3.993598725037366,
+      "mean_daily_spread_rmse": 8.984454205576325,
+      "bidask_hit": 0.11237016052880075
+    },
+    {
+      "split": "validation",
+      "lambda": 100,
+      "kind": "same_day_holdout",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 2.8820721680973582,
+      "spread_rmse": 6.261090264901343,
+      "mean_daily_price_rmse": 2.85747590477325,
+      "mean_daily_spread_rmse": 6.153801862077625,
+      "bidask_hit": 0.14825306893295562
+    },
+    {
+      "split": "validation",
+      "lambda": 100,
+      "kind": "strict_forecast",
+      "days": 25,
+      "quotes": 1059,
+      "price_rmse": 16.357459469077575,
+      "spread_rmse": 37.77503095507178,
+      "mean_daily_price_rmse": 12.634619994867373,
+      "mean_daily_spread_rmse": 28.728961066038824,
+      "bidask_hit": 0.044381491973559964
+    }
+  ],
+  "stability": [
+    {
+      "split": "development",
+      "lambda": 0,
+      "days": 76,
+      "median_abs_log_fisher_move": [
+        0.05775882814063449,
+        0.10871277329169093,
+        0.03680566797364282,
+        0.04561115598220991,
+        0.016977730328038065
+      ],
+      "median_feller": 0.4621605746234085,
+      "below_one": 76,
+      "below_two_thirds": 76,
+      "max_refinement_spread_units": 5.131194680263462e-8
+    },
+    {
+      "split": "development",
+      "lambda": 1,
+      "days": 76,
+      "median_abs_log_fisher_move": [
+        0.058384072531664444,
+        0.07419966134522815,
+        0.028374812243208147,
+        0.03745495468740799,
+        0.014834760349854648
+      ],
+      "median_feller": 0.46491754823107123,
+      "below_one": 76,
+      "below_two_thirds": 76,
+      "max_refinement_spread_units": 5.4071979393999214e-8
+    },
+    {
+      "split": "development",
+      "lambda": 10,
+      "days": 76,
+      "median_abs_log_fisher_move": [
+        0.05971549379185559,
+        0.02855459576331587,
+        0.01758740018452798,
+        0.01848544185495271,
+        0.013646926937942228
+      ],
+      "median_feller": 0.4741180393575073,
+      "below_one": 76,
+      "below_two_thirds": 76,
+      "max_refinement_spread_units": 6.735238378130504e-8
+    },
+    {
+      "split": "development",
+      "lambda": 100,
+      "days": 76,
+      "median_abs_log_fisher_move": [
+        0.05613804255625876,
+        0.005239628335572122,
+        0.01323675171396932,
+        0.010653849235753077,
+        0.010223328097354933
+      ],
+      "median_feller": 0.4638735317738474,
+      "below_one": 76,
+      "below_two_thirds": 76,
+      "max_refinement_spread_units": 4.7317012974446016e-8
+    },
+    {
+      "split": "test",
+      "lambda": 0,
+      "days": 26,
+      "median_abs_log_fisher_move": [
+        0.070694065397082,
+        0.31100279352226234,
+        0.14126795364989397,
+        0.0490651393967681,
+        0.019221708603783028
+      ],
+      "median_feller": 0.641940931946297,
+      "below_one": 26,
+      "below_two_thirds": 17,
+      "max_refinement_spread_units": 3.917252078267097e-10
+    },
+    {
+      "split": "validation",
+      "lambda": 0,
+      "days": 25,
+      "median_abs_log_fisher_move": [
+        0.048847434009970714,
+        0.1422920844228301,
+        0.047884234042376184,
+        0.0704575115315807,
+        0.028369677657861858
+      ],
+      "median_feller": 0.5804740753358202,
+      "below_one": 25,
+      "below_two_thirds": 22,
+      "max_refinement_spread_units": 7.457878758998504e-11
+    },
+    {
+      "split": "validation",
+      "lambda": 1,
+      "days": 25,
+      "median_abs_log_fisher_move": [
+        0.04833963077493619,
+        0.10132312890684715,
+        0.039692965036371985,
+        0.05697934068730649,
+        0.024540290542873988
+      ],
+      "median_feller": 0.572247929627678,
+      "below_one": 25,
+      "below_two_thirds": 21,
+      "max_refinement_spread_units": 7.73106023643777e-11
+    },
+    {
+      "split": "validation",
+      "lambda": 10,
+      "days": 25,
+      "median_abs_log_fisher_move": [
+        0.04525839984428037,
+        0.03781244861648607,
+        0.017352824590598503,
+        0.03404951186969368,
+        0.013238731971382645
+      ],
+      "median_feller": 0.5923286956027375,
+      "below_one": 25,
+      "below_two_thirds": 20,
+      "max_refinement_spread_units": 7.860023742978228e-11
+    },
+    {
+      "split": "validation",
+      "lambda": 100,
+      "days": 25,
+      "median_abs_log_fisher_move": [
+        0.04706198118675342,
+        0.008383084993016265,
+        0.010114151261818138,
+        0.021848511605333097,
+        0.008411687196389017
+      ],
+      "median_feller": 0.6175074528278692,
+      "below_one": 25,
+      "below_two_thirds": 17,
+      "max_refinement_spread_units": 6.696865284538944e-11
+    }
+  ],
+  "paired": [],
+  "profiles": [
+    {
+      "feller": 0.25,
+      "days": 3,
+      "mean_excess_train_loss": 2.9780440820726226,
+      "min_excess_train_loss": 1.8322795723603056,
+      "mean_holdout_spread_rmse": 9.60945484441058
+    },
+    {
+      "feller": 0.35,
+      "days": 3,
+      "mean_excess_train_loss": 1.0787214832644711,
+      "min_excess_train_loss": 0.404269543766965,
+      "mean_holdout_spread_rmse": 7.363363813834691
+    },
+    {
+      "feller": 0.45,
+      "days": 3,
+      "mean_excess_train_loss": 0.4461196446955342,
+      "min_excess_train_loss": 0.057818792941711994,
+      "mean_holdout_spread_rmse": 7.0086627147657685
+    },
+    {
+      "feller": 0.5,
+      "days": 3,
+      "mean_excess_train_loss": 0.27578352048396804,
+      "min_excess_train_loss": 0.012122858796617564,
+      "mean_holdout_spread_rmse": 6.569905582298328
+    },
+    {
+      "feller": 0.6,
+      "days": 3,
+      "mean_excess_train_loss": 0.05867639395202732,
+      "min_excess_train_loss": 0.012114243365630717,
+      "mean_holdout_spread_rmse": 6.083974992519292
+    },
+    {
+      "feller": 0.6666666666666666,
+      "days": 3,
+      "mean_excess_train_loss": 0.03704440071522116,
+      "min_excess_train_loss": 0.0012858352130180606,
+      "mean_holdout_spread_rmse": 5.8681431733407665
+    },
+    {
+      "feller": 0.8,
+      "days": 3,
+      "mean_excess_train_loss": 0.2225900201326866,
+      "min_excess_train_loss": 0.08005866414996587,
+      "mean_holdout_spread_rmse": 5.914637944697044
+    },
+    {
+      "feller": 1,
+      "days": 3,
+      "mean_excess_train_loss": 0.7949014917403311,
+      "min_excess_train_loss": 0.3938049189079811,
+      "mean_holdout_spread_rmse": 6.590956908309679
+    },
+    {
+      "feller": 1.25,
+      "days": 3,
+      "mean_excess_train_loss": 1.5119190889341774,
+      "min_excess_train_loss": 0.8473139063585409,
+      "mean_holdout_spread_rmse": 7.616656747311119
+    },
+    {
+      "feller": 1.5,
+      "days": 3,
+      "mean_excess_train_loss": 2.135853331521242,
+      "min_excess_train_loss": 1.299363228964018,
+      "mean_holdout_spread_rmse": 8.643938524588341
+    }
+  ],
+  "profile_fits": 30,
+  "completed_days": 127,
+  "elapsed_seconds": 152.7787899570103
+}
